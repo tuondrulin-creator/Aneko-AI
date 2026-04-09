@@ -255,7 +255,7 @@ Pull requesty jsou vitany! Pred vetsi zmenou otevri issue pro diskuzi.
 
 ### Licence
 
-Tento projekt je vydany pod licenci **MIT License** — viz [LICENSE](LICENSE).
+Tento projekt neni zatim pod zadnou licensi a pouze sidli na Githubu.
 
 ### Odmitnutí odpovednosti (Disclaimer)
 

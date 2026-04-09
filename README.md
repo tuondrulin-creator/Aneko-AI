@@ -62,7 +62,7 @@ Lokalni AI waifu s Python backendem, HTML/JS frontendem, lokalnim LLM (LM Studio
 
 ```bash
 # 1. Naklonuj repozitar
-git clone https://github.com/AnekoProject/Aneko-AI.git
+git clone https://github.com/tuondrulin-creator/Aneko-AI
 cd Aneko-AI
 
 # 2. Nainstaluj zavislosti

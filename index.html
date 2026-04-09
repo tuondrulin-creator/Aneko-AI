@@ -1,0 +1,4197 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Aneko</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c14;
+    --bg2: #101020;
+    --surface: #141422;
+    --surface2: #1a1a30;
+    --surface3: #1e1e38;
+    --accent: #a855f7;
+    --accent2: #7c3aed;
+    --accent-glow: rgba(168,85,247,0.15);
+    --accent-glow2: rgba(168,85,247,0.08);
+    --text: #e4e4f0;
+    --text2: #7a7a9a;
+    --text3: #50506a;
+    --ai-bubble: #161630;
+    --border: #222244;
+    --border2: #1a1a36;
+    --success: #34d399;
+    --danger: #f43f5e;
+    --warning: #fbbf24;
+    --sidebar-w: 260px;
+    --topbar-h: 48px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    height: 100dvh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ═══════════════════════════════════════════
+     SIDEBAR
+     ═══════════════════════════════════════════ */
+  .sidebar {
+    width: 56px;
+    min-width: 56px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: width 0.25s cubic-bezier(0.4,0,0.2,1), min-width 0.25s cubic-bezier(0.4,0,0.2,1);
+    z-index: 50;
+    overflow-x: hidden;
+    overflow-y: hidden;
+  }
+  .sidebar:hover,
+  .sidebar.expanded {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    overflow-y: hidden;
+  }
+
+  /* Collapsed state (default) — hide labels, keep icons centered */
+  .sidebar .sidebar-label,
+  .sidebar .sidebar-section-title,
+  .sidebar .chat-item-text,
+  .sidebar .sidebar-footer-text {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity 0.18s, width 0.25s;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+  .sidebar:hover .sidebar-label,
+  .sidebar:hover .sidebar-section-title,
+  .sidebar:hover .chat-item-text,
+  .sidebar:hover .sidebar-footer-text,
+  .sidebar.expanded .sidebar-label,
+  .sidebar.expanded .sidebar-section-title,
+  .sidebar.expanded .chat-item-text,
+  .sidebar.expanded .sidebar-footer-text {
+    opacity: 1;
+    width: auto;
+    pointer-events: auto;
+  }
+
+  .sidebar .sidebar-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0;
+    justify-content: center;
+    border-bottom: 1px solid var(--border);
+    transition: padding 0.25s;
+  }
+  .sidebar:hover .sidebar-top,
+  .sidebar.expanded .sidebar-top { padding: 14px 14px; justify-content: flex-start; }
+
+  .sidebar-logo {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1.5px solid var(--accent2);
+    flex-shrink: 0;
+  }
+  .sidebar-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .sidebar-actions {
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 0;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .sidebar-btn:hover { background: var(--accent-glow2); color: var(--text); }
+  .sidebar-btn.active { background: var(--accent-glow); color: var(--accent); }
+  .sidebar-btn svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .sidebar:hover .sidebar-btn,
+  .sidebar.expanded .sidebar-btn {
+    justify-content: flex-start;
+    padding: 9px 14px;
+    border-radius: 8px;
+    margin: 0 6px;
+  }
+
+  .sidebar .chat-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    justify-content: center;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background 0.15s, padding 0.2s;
+    margin-bottom: 1px;
+  }
+  .sidebar:hover .chat-item,
+  .sidebar.expanded .chat-item {
+    justify-content: flex-start;
+    padding: 8px 10px;
+    margin: 0 6px;
+    border-radius: 7px;
+  }
+  .chat-item:hover { background: var(--accent-glow2); }
+  .chat-item.active-chat { background: var(--accent-glow); }
+  .chat-item svg { width: 15px; height: 15px; flex-shrink: 0; stroke: var(--text3); fill: none; stroke-width: 1.8; }
+  .chat-item-delete {
+    display: none;
+    margin-left: auto;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0.7;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .chat-item-delete:hover { opacity: 1; background: rgba(255,82,82,0.15); }
+  .sidebar:hover .chat-item:hover .chat-item-delete,
+  .sidebar.expanded .chat-item:hover .chat-item-delete { display: flex; align-items: center; }
+  .sidebar.mobile-open .chat-item:hover .chat-item-delete { display: flex; align-items: center; }
+  .chat-item-text {
+    font-size: 12px;
+    color: var(--text2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  .sidebar .sidebar-chats { overflow: hidden; max-height: 40vh; }
+  .sidebar:hover .sidebar-chats,
+  .sidebar.expanded .sidebar-chats { overflow-y: auto; }
+  .sidebar-chats::-webkit-scrollbar { width: 3px; }
+  .sidebar-chats::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section-title {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    padding: 16px 14px 6px;
+  }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 8px 0;
+  }
+  .sidebar:hover .sidebar-footer,
+  .sidebar.expanded .sidebar-footer { padding: 8px 10px; }
+
+  /* ═══════════════════════════════════════════
+     MAIN CONTENT
+     ═══════════════════════════════════════════ */
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg);
+  }
+
+  /* TOP BAR */
+  .topbar {
+    height: var(--topbar-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .topbar-model {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    cursor: default;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+  .topbar-model .model-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    flex-shrink: 0;
+  }
+  .topbar-model .model-spinner {
+    width: 12px; height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: modelSpin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes modelSpin { to { transform: rotate(360deg); } }
+
+  .topbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .vision-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(124,77,255,0.12); border: 1px solid var(--accent2);
+    border-radius: 6px; padding: 3px 8px; font-size: 10px; color: var(--accent);
+    font-weight: 500;
+  }
+  .status-indicator {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--success); transition: background 0.3s; flex-shrink: 0;
+  }
+  .status-dot.thinking { background: var(--warning); animation: pulse 1s infinite; }
+  .status-dot.tts { background: var(--accent); animation: pulse 0.7s infinite; }
+  .status-dot.offline { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .status-text { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+
+  /* ═══════════════════════════════════════════
+     CONTEXT / TOKEN BAR
+     ═══════════════════════════════════════════ */
+  .context-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .context-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .context-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+    position: relative;
+  }
+  .context-bar-fill.warning {
+    background: linear-gradient(90deg, var(--warning), #f97316);
+  }
+  .context-bar-fill.danger {
+    background: linear-gradient(90deg, var(--danger), #dc2626);
+  }
+  .context-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15));
+    border-radius: 0 3px 3px 0;
+  }
+  .context-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text2);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .context-stat-label { color: var(--text3); }
+  .context-stat-value { color: var(--text); font-weight: 500; }
+  .context-stat-value.accent { color: var(--accent); }
+
+  /* ═══════════════════════════════════════════
+     CHAT AREA
+     ═══════════════════════════════════════════ */
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+  }
+  #chat::-webkit-scrollbar { width: 4px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .bubble {
+    max-width: 78%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    line-height: 1.55;
+    font-size: 13.5px;
+    word-break: break-word;
+  }
+  .bubble.user {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+    color: #fff;
+    font-weight: 400;
+  }
+  .bubble.ai {
+    background: var(--ai-bubble);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .bubble.system {
+    background: transparent;
+    align-self: center;
+    color: var(--text3);
+    font-size: 11px;
+    font-style: italic;
+    padding: 4px 12px;
+  }
+
+  .emotion-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; margin-bottom:4px; text-transform:uppercase; letter-spacing:.5px; }
+  .emotion-happy    { background:#fef08a;color:#333 }
+  .emotion-sad      { background:#93c5fd;color:#333 }
+  .emotion-angry    { background:#fca5a5;color:#333 }
+  .emotion-surprised{ background:#d8b4fe;color:#333 }
+  .emotion-neutral  { background:#cbd5e1;color:#333 }
+
+  /* Think / reasoning block */
+  .think-block {
+    background: rgba(124,77,255,0.06);
+    border: 1px solid rgba(124,77,255,0.18);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .think-block summary {
+    padding: 7px 10px;
+    cursor: pointer;
+    color: var(--text2);
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  .think-block summary::-webkit-details-marker { display: none; }
+  .think-block[open] summary { color: var(--text); border-bottom: 1px solid rgba(124,77,255,0.15); }
+  .think-toggle-hint { font-size: 10px; opacity: 0.5; }
+  .think-content {
+    padding: 8px 10px;
+    color: var(--text2);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    font-size: 12px;
+  }
+
+  .audio-btn {
+    background: none; border: 1px solid var(--border); border-radius: 10px;
+    cursor: pointer; color: var(--accent); font-size: 12px; padding: 3px 10px;
+    margin-top: 6px; display: inline-flex; align-items: center; gap: 4px;
+    transition: background 0.2s; font-family: inherit;
+  }
+  .audio-btn:hover { background: rgba(168,85,247,0.1); }
+  .audio-btn.playing { color: var(--danger); border-color: var(--danger); }
+
+  .typing {
+    display: flex; gap: 5px; padding: 14px 16px;
+    align-self: flex-start; background: var(--ai-bubble);
+    border-radius: 16px; border-bottom-left-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text3); animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+  /* ═══════════════════════════════════════════
+     INPUT AREA
+     ═══════════════════════════════════════════ */
+  #image-preview-wrap {
+    display: none;
+    position: relative;
+    padding: 8px 20px 0;
+    background: var(--surface);
+  }
+  #image-preview {
+    max-height: 70px; max-width: 180px;
+    border-radius: 8px; border: 1px solid var(--accent2); object-fit: cover;
+  }
+  #image-remove-btn {
+    position: absolute; top: 4px; left: 195px;
+    background: var(--danger); border: none; border-radius: 50%;
+    color: #fff; width: 18px; height: 18px; font-size: 11px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  #input-area {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+  #text-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 16px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 13.5px;
+    resize: none;
+    outline: none;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.45;
+    transition: border-color 0.2s;
+  }
+  #text-input:focus { border-color: var(--accent2); }
+  #text-input::placeholder { color: var(--text3); }
+
+  .btn {
+    width: 40px; height: 40px; border-radius: 12px; border: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; transition: transform 0.15s, opacity 0.15s; flex-shrink: 0;
+  }
+  .btn:active { transform: scale(0.92); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #send-btn {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff; border-radius: 12px;
+  }
+  #stop-btn {
+    background: var(--danger);
+    color: #fff; border-radius: 12px;
+  }
+  #mic-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 12px;
+  }
+  #mic-btn.recording {
+    background: var(--danger); border-color: var(--danger);
+    color: #fff; animation: pulse 0.8s infinite;
+  }
+  #file-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 12px;
+    display: none;
+  }
+  #camera-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 12px;
+    display: none;
+    transition: background 0.2s, color 0.2s;
+  }
+  #camera-btn.selfie {
+    color: var(--accent);
+    border-color: var(--accent2);
+  }
+  /* Camera button only on touch/mobile devices */
+  @media (hover: hover) and (pointer: fine) {
+    #camera-btn { display: none !important; }
+  }
+
+  /* ═══════════════════════════════════════════
+     AVATAR MODE
+     ═══════════════════════════════════════════ */
+  #avatar-video {
+    display: none;
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    pointer-events: none;
+  }
+  #avatar-back-btn {
+    display: none;
+    position: fixed; top: 12px; left: 12px; z-index: 100;
+    background: rgba(20,20,34,0.72);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(124,77,255,0.3);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  #avatar-back-btn:hover { border-color: var(--accent); }
+
+  #avatar-toggle-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 14px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  #avatar-toggle-btn:hover { border-color: var(--accent2); color: var(--text); }
+
+  /* --- Active avatar mode overrides --- */
+  body.avatar-mode .sidebar     { display: none !important; }
+  body.avatar-mode .mobile-overlay { display: none !important; }
+  body.avatar-mode .topbar      { display: none !important; }
+  body.avatar-mode .context-bar { display: none !important; }
+
+  body.avatar-mode #avatar-video { display: block; }
+  body.avatar-mode #avatar-back-btn { display: block; }
+
+  body.avatar-mode .main-content {
+    position: relative;
+    background: transparent;
+  }
+
+  /* Pin chat to bottom half of screen — face stays visible in top half */
+  body.avatar-mode #chat {
+    background: transparent;
+    position: fixed;
+    bottom: 66px;          /* above floating input */
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(calc(100% - 20px), 900px);
+    max-height: 50vh;
+    overflow-y: auto;
+    z-index: 1;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* fade out at the top so messages don't end abruptly */
+    mask-image: linear-gradient(to bottom, transparent 0%, black 12%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%);
+  }
+
+  /* Compact bubbles — tighter padding, narrower */
+  body.avatar-mode .bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    border-radius: 12px;
+  }
+  body.avatar-mode .bubble.ai {
+    background: rgba(22,22,48,0.6);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-color: rgba(124,77,255,0.25);
+  }
+  body.avatar-mode .bubble.user {
+    background: linear-gradient(135deg,rgba(124,58,237,0.7),rgba(168,85,247,0.7));
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  body.avatar-mode .bubble.system {
+    background: rgba(20,20,34,0.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  /* Hide action buttons in avatar mode — less clutter */
+  body.avatar-mode .bubble-actions { display: none !important; }
+
+  /* Floating glass input bar */
+  body.avatar-mode #input-area {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(calc(100% - 32px), 900px);
+    border-radius: 14px;
+    border: 1px solid rgba(124,77,255,0.3);
+    background: rgba(20,20,34,0.72);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    z-index: 10;
+    border-top: none;
+  }
+
+  /* Image preview above floating input */
+  body.avatar-mode #image-preview-wrap {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20,20,34,0.72);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-radius: 8px;
+    z-index: 10;
+  }
+
+  .bubble.ai img.msg-image {
+    max-width: 200px; max-height: 150px;
+    border-radius: 8px; margin-bottom: 6px;
+    display: block; object-fit: cover;
+  }
+
+  /* ═══════════════════════════════════════════
+     MENU OVERLAY (hamburger menu)
+     ═══════════════════════════════════════════ */
+  .menu-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 200;
+    backdrop-filter: blur(4px);
+  }
+  .menu-overlay.open { display: flex; justify-content: flex-start; }
+  .menu-panel {
+    width: 320px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    animation: slideIn 0.25s cubic-bezier(0.4,0,0.2,1);
+    overflow-y: auto;
+  }
+  @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+  .menu-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .menu-header h2 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .menu-close-btn {
+    background: none; border: none; color: var(--text2);
+    cursor: pointer; font-size: 20px; padding: 2px 6px;
+    border-radius: 6px; transition: color 0.15s;
+  }
+  .menu-close-btn:hover { color: var(--text); }
+
+  .menu-section {
+    padding: 12px 16px;
+  }
+  .menu-section-title {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+    background: none;
+    color: var(--text2);
+    font-family: inherit;
+    font-size: 13px;
+    width: 100%;
+    text-align: left;
+  }
+  .menu-item:hover { background: var(--accent-glow2); color: var(--text); }
+  .menu-item.danger { color: var(--danger); }
+  .menu-item.danger:hover { background: rgba(244,63,94,0.08); }
+  .menu-item svg {
+    width: 16px; height: 16px; flex-shrink: 0;
+    stroke: currentColor; fill: none; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Model selection inside menu */
+  .model-list { display: flex; flex-direction: column; gap: 2px; }
+  .model-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: none;
+    background: none;
+    color: var(--text2);
+    font-family: inherit;
+    font-size: 12px;
+    width: 100%;
+    text-align: left;
+  }
+  .model-item:hover { background: var(--accent-glow2); color: var(--text); }
+  .model-item.active-model { background: var(--accent-glow); color: var(--accent); }
+  .model-item .model-name {
+    font-weight: 500;
+    font-size: 13px;
+    color: inherit;
+  }
+  .model-item .model-meta {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .model-item .model-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .model-active-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .model-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  .model-badge.reasoning { background: rgba(168,85,247,0.15); color: var(--accent); }
+  .model-badge.chat { background: rgba(52,211,153,0.15); color: var(--success); }
+  .model-badge.rec { background: rgba(251,191,36,0.2); color: var(--warning); }
+
+  .menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 16px;
+  }
+
+  /* ═══════════════════════════════════════════
+     CONNECTING OVERLAY
+     ═══════════════════════════════════════════ */
+  #connecting {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px; z-index: 300;
+  }
+  #connecting h2 { font-size: 16px; font-weight: 500; }
+  #connecting p { color: var(--text2); font-size: 12px; }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mobile-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 90;
+  }
+  .mobile-overlay.visible { display: block; }
+
+  /* ═══════════════════════════════════════════
+     DOCS OVERLAY
+     ═══════════════════════════════════════════ */
+  .docs-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 250;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+  }
+  .docs-overlay.open { display: flex; }
+  .docs-panel {
+    width: 560px;
+    max-width: 92vw;
+    max-height: 80vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    animation: docsFadeIn 0.2s ease-out;
+    overflow: hidden;
+  }
+  @keyframes docsFadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  .docs-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .docs-header h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .docs-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text2);
+  }
+  .docs-body h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 16px 0 6px;
+  }
+  .docs-body h3:first-child { margin-top: 0; }
+  .docs-body p { margin-bottom: 10px; }
+  .docs-body code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .docs-body .docs-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+  }
+  .docs-tag.purple { background: rgba(168,85,247,0.15); color: var(--accent); }
+  .docs-tag.green { background: rgba(52,211,153,0.15); color: var(--success); }
+  .docs-tag.yellow { background: rgba(251,191,36,0.15); color: var(--warning); }
+
+  /* ═══════════════════════════════════════════
+     CONSOLE PANEL (activity log)
+     ═══════════════════════════════════════════ */
+  .console-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 250;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+  }
+  .console-overlay.open { display: flex; }
+  .console-panel {
+    width: 620px;
+    max-width: 94vw;
+    height: 70vh;
+    max-height: 80vh;
+    background: #0a0a12;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    animation: docsFadeIn 0.2s ease-out;
+    overflow: hidden;
+  }
+  .console-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+  .console-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--success);
+  }
+  .console-header-actions {
+    display: flex; gap: 6px;
+  }
+  .console-header-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2); font-size: 10px; padding: 3px 10px;
+    border-radius: 5px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .console-header-btn:hover { color: var(--text); border-color: var(--accent2); }
+  .console-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text2);
+  }
+  .console-log::-webkit-scrollbar { width: 4px; }
+  .console-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .console-entry {
+    display: flex;
+    gap: 8px;
+    padding: 2px 0;
+    border-bottom: 1px solid rgba(34,34,68,0.3);
+  }
+  .console-time {
+    color: var(--text3);
+    flex-shrink: 0;
+    min-width: 65px;
+  }
+  .console-tag {
+    flex-shrink: 0;
+    min-width: 60px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 9px;
+    padding: 1px 0;
+    display: flex;
+    align-items: center;
+  }
+  .console-tag.user { color: #60a5fa; }
+  .console-tag.ai { color: var(--accent); }
+  .console-tag.system { color: var(--success); }
+  .console-tag.warn { color: var(--warning); }
+  .console-tag.error { color: var(--danger); }
+  .console-tag.image { color: #f472b6; }
+  .console-tag.audio { color: #38bdf8; }
+  .console-tag.model { color: #a78bfa; }
+  .console-msg { color: var(--text2); word-break: break-all; }
+
+  /* ═══════════════════════════════════════════
+     MARKDOWN in AI bubbles
+     ═══════════════════════════════════════════ */
+  .bubble.ai pre.md-codeblock {
+    background: #0a0a16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    margin: 6px 0;
+    white-space: pre;
+    line-height: 1.5;
+  }
+  .bubble.ai code.md-inline {
+    background: rgba(168,85,247,0.1);
+    border: 1px solid rgba(168,85,247,0.2);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .bubble.ai strong { font-weight: 600; }
+  .bubble.ai em { font-style: italic; }
+  .bubble.ai ul, .bubble.ai ol { padding-left: 18px; margin: 4px 0; }
+  .bubble.ai li { margin: 2px 0; }
+  .bubble.ai h3, .bubble.ai h4 { margin: 8px 0 4px; font-size: 14px; font-weight: 600; }
+  .bubble.ai a { color: var(--accent); text-decoration: underline; }
+
+  /* ═══════════════════════════════════════════
+     EDIT / REGENERATE buttons
+     ═══════════════════════════════════════════ */
+  .bubble-actions {
+    display: none;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .bubble:hover .bubble-actions { display: flex; }
+  .bubble-action-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text3);
+    font-size: 11px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .bubble-action-btn:hover { color: var(--text); border-color: var(--accent2); }
+  .bubble-action-btn.copy-btn { position: relative; }
+  .copy-toast {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--success);
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .copy-toast.show { opacity: 1; }
+  .edit-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--accent2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 40px;
+    outline: none;
+  }
+  .edit-actions { display: flex; gap: 6px; margin-top: 6px; }
+  .edit-save-btn {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff; border: none; border-radius: 8px;
+    padding: 5px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .edit-cancel-btn {
+    background: var(--surface2); color: var(--text2);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+
+  /* ═══════════════════════════════════════════
+     SYSTEM PROMPT EDITOR
+     ═══════════════════════════════════════════ */
+  .system-prompt-editor {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 80px;
+    max-height: 200px;
+    outline: none;
+    line-height: 1.5;
+  }
+  .system-prompt-editor:focus { border-color: var(--accent2); }
+  .prompt-save-btn {
+    background: var(--accent2); color: #fff; border: none;
+    border-radius: 6px; padding: 4px 12px; font-size: 11px;
+    cursor: pointer; font-family: inherit; margin-top: 6px;
+    transition: opacity 0.15s;
+  }
+  .prompt-save-btn:hover { opacity: 0.85; }
+  .prompt-saved-msg {
+    font-size: 10px; color: var(--success); margin-left: 8px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .prompt-saved-msg.visible { opacity: 1; }
+
+  /* Streaming cursor */
+  .bubble.ai.streaming::after {
+    content: '▋';
+    animation: blink 0.8s infinite;
+    color: var(--accent);
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ── Image generation placeholder animation ── */
+  .img-gen-placeholder {
+    max-width: 260px; height: 180px; border-radius: 10px;
+    margin: 6px 0 0 0; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #141422 0%, #1a1a30 50%, #141422 100%);
+    border: 1px solid rgba(168,85,247,0.2);
+  }
+  .img-gen-placeholder::before {
+    content: ""; position: absolute; inset: -2px;
+    border-radius: 12px; padding: 2px;
+    background: conic-gradient(from var(--img-angle, 0deg),
+      transparent 0%, #a855f7 25%, #7c3aed 50%, #a855f7 75%, transparent 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: imgBorderSpin 2.5s linear infinite;
+  }
+  @keyframes imgBorderSpin {
+    to { --img-angle: 360deg; }
+  }
+  @property --img-angle {
+    syntax: "<angle>"; initial-value: 0deg; inherits: false;
+  }
+  .img-gen-placeholder .img-gen-shimmer {
+    position: absolute; inset: 0;
+    background: linear-gradient(110deg,
+      transparent 25%,
+      rgba(168,85,247,0.06) 37%,
+      rgba(168,85,247,0.12) 50%,
+      rgba(168,85,247,0.06) 63%,
+      transparent 75%);
+    background-size: 300% 100%;
+    animation: imgShimmer 2s ease-in-out infinite;
+  }
+  @keyframes imgShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .img-gen-placeholder .img-gen-dots {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .img-gen-placeholder .img-gen-dots span {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: imgDotPulse 1.4s ease-in-out infinite;
+    opacity: 0.3;
+  }
+  .img-gen-placeholder .img-gen-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .img-gen-placeholder .img-gen-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes imgDotPulse {
+    0%,100% { opacity: 0.2; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+  .img-gen-placeholder .img-gen-icon {
+    position: absolute; bottom: 10px; right: 12px;
+    font-size: 11px; color: var(--text2); opacity: 0.6;
+    animation: imgLabelFade 3s ease-in-out infinite;
+  }
+  @keyframes imgLabelFade {
+    0%,100% { opacity: 0.4; } 50% { opacity: 0.8; }
+  }
+  /* reveal animation when image replaces placeholder */
+  .img-gen-reveal img {
+    animation: imgReveal 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  @keyframes imgReveal {
+    from { opacity: 0; transform: scale(0.92); filter: blur(8px); }
+    to { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+
+  /* TTS / ImageGen Toggle switch */
+  .tts-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .tts-toggle-row:hover { background: var(--accent-glow2); }
+  .tts-toggle-row svg {
+    width: 16px; height: 16px; flex-shrink: 0;
+    stroke: currentColor; fill: none; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+    color: var(--text2);
+  }
+  .tts-toggle-label {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 36px; height: 20px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 50%;
+    transform: translateY(-50%);
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--text3);
+    transition: left 0.2s, background 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-track {
+    background: var(--accent2);
+    border-color: var(--accent);
+  }
+  .toggle-switch input:checked + .toggle-track::after {
+    left: calc(100% - 15px);
+    background: #fff;
+  }
+
+  /* ═══════════════════════════════════════════
+     MOBILE HAMBURGER
+     ═══════════════════════════════════════════ */
+  #mobile-menu-btn {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text2);
+    width: 36px; height: 36px;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  #mobile-menu-btn:hover { background: var(--accent-glow); color: var(--accent); }
+  #mobile-menu-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+  /* ═══════════════════════════════════════════
+     RESPONSIVE
+     ═══════════════════════════════════════════ */
+  @media (max-width: 768px) {
+    #mobile-menu-btn { display: flex; }
+
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0;
+      width: var(--sidebar-w) !important;
+      min-width: var(--sidebar-w) !important;
+      transform: translateX(-100%);
+      z-index: 100;
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      /* Override desktop hover expand */
+      overflow-y: hidden;
+    }
+    .sidebar:hover {
+      width: var(--sidebar-w) !important;
+      min-width: var(--sidebar-w) !important;
+      transform: translateX(-100%);
+    }
+    .sidebar.mobile-open {
+      transform: translateX(0) !important;
+      overflow-y: auto;
+    }
+    .sidebar.mobile-open .sidebar-label,
+    .sidebar.mobile-open .sidebar-section-title,
+    .sidebar.mobile-open .chat-item-text,
+    .sidebar.mobile-open .sidebar-footer-text { opacity: 1; width: auto; pointer-events: auto; }
+    .sidebar.mobile-open .sidebar-top { justify-content: flex-start; padding: 16px 14px 12px; }
+    .sidebar.mobile-open .sidebar-btn { justify-content: flex-start; padding: 9px 12px; border-radius: 8px; margin: 0 6px; }
+    .sidebar.mobile-open .chat-item { justify-content: flex-start; padding: 8px 10px; margin: 0 6px; border-radius: 7px; }
+    .sidebar.mobile-open .sidebar-chats { overflow-y: auto; max-height: 50vh; }
+    .sidebar.mobile-open .chat-item:hover .chat-item-delete { display: flex; align-items: center; }
+
+    .context-stats { gap: 8px; }
+    .context-stat-label { display: none; }
+    .bubble { max-width: 90%; }
+    .topbar-model { max-width: 160px; }
+  }
+
+  /* ═══════════════════════════════════════════
+     USER LOGIN OVERLAY
+     ═══════════════════════════════════════════ */
+  .user-login-overlay {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px; z-index: 350;
+  }
+  .user-login-overlay.hidden { display: none; }
+  .user-login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 36px;
+    width: 340px;
+    max-width: 92vw;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .user-login-box h2 {
+    font-size: 18px; font-weight: 600;
+    text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .user-login-box .subtitle {
+    font-size: 12px; color: var(--text2); text-align: center; margin-top: -8px;
+  }
+  .user-list {
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: 240px; overflow-y: auto;
+  }
+  .user-list-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer; transition: all 0.15s;
+    font-family: inherit; font-size: 13px;
+    color: var(--text); width: 100%; text-align: left;
+  }
+  .user-list-item:hover { border-color: var(--accent2); background: var(--accent-glow); }
+  .user-list-item .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent-glow); border: 1.5px solid var(--accent2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .user-list-item .user-avatar.dev { background: rgba(251,191,36,0.15); border-color: var(--warning); }
+  .user-list-item .user-info { flex: 1; }
+  .user-list-item .user-display-name { font-weight: 500; }
+  .user-list-item .user-role {
+    font-size: 10px; color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .user-list-item .user-role.dev { color: var(--warning); }
+  .user-create-row {
+    display: flex; gap: 6px; margin-top: 4px;
+  }
+  .user-create-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+    font-family: inherit; font-size: 13px; outline: none;
+  }
+  .user-create-input:focus { border-color: var(--accent2); }
+  .user-create-btn {
+    background: var(--accent2); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 14px; font-size: 12px;
+    cursor: pointer; font-family: inherit; font-weight: 500;
+    transition: opacity 0.15s; white-space: nowrap;
+  }
+  .user-create-btn:hover { opacity: 0.85; }
+
+  /* ═══════════════════════════════════════════
+     USER BADGE (topbar)
+     ═══════════════════════════════════════════ */
+  .user-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 10px;
+    font-size: 11px; color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .user-badge:hover { border-color: var(--accent2); color: var(--text); }
+  .user-badge .user-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0;
+  }
+  .user-badge .user-dot.dev { background: var(--warning); }
+
+  /* ═══════════════════════════════════════════
+     MEMORIES PANEL (overlay)
+     ═══════════════════════════════════════════ */
+  .memories-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 250;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+  }
+  .memories-overlay.open { display: flex; }
+  .memories-panel {
+    width: 500px;
+    max-width: 94vw;
+    max-height: 80vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    animation: docsFadeIn 0.2s ease-out;
+    overflow: hidden;
+  }
+  .memories-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .memories-header h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .memories-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .memories-info {
+    font-size: 12px; color: var(--text2); margin-bottom: 12px; line-height: 1.5;
+  }
+  .fact-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border); margin-bottom: 6px;
+    background: var(--surface2); transition: border-color 0.15s;
+  }
+  .fact-item:hover { border-color: var(--accent2); }
+  .fact-item .fact-num {
+    font-size: 10px; color: var(--text3); font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 20px; padding-top: 2px; flex-shrink: 0;
+  }
+  .fact-item .fact-text {
+    flex: 1; font-size: 13px; color: var(--text);
+    line-height: 1.4; word-break: break-word;
+  }
+  .fact-item .fact-text[contenteditable="true"] {
+    outline: none; background: var(--bg); border-radius: 4px;
+    padding: 2px 6px; border: 1px solid var(--accent2);
+  }
+  .fact-item .fact-actions {
+    display: flex; gap: 4px; flex-shrink: 0;
+  }
+  .fact-action-btn {
+    background: none; border: none; color: var(--text3);
+    cursor: pointer; font-size: 12px; padding: 2px 4px;
+    border-radius: 4px; transition: all 0.15s;
+  }
+  .fact-action-btn:hover { color: var(--text); background: var(--accent-glow2); }
+  .fact-action-btn.danger:hover { color: var(--danger); background: rgba(244,63,94,0.08); }
+  .memories-add-row {
+    display: flex; gap: 6px; margin-top: 12px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .memories-add-input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+    font-family: inherit; font-size: 13px; outline: none;
+    resize: none; min-height: 36px;
+  }
+  .memories-add-input:focus { border-color: var(--accent2); }
+  .memories-add-btn {
+    background: var(--accent2); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 14px; font-size: 12px;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+    align-self: flex-end;
+  }
+  .memories-add-btn:hover { opacity: 0.85; }
+  .memories-saved-msg {
+    font-size: 10px; color: var(--success); text-align: center;
+    opacity: 0; transition: opacity 0.3s; margin-top: 4px;
+  }
+  .memories-saved-msg.visible { opacity: 1; }
+
+  /* User settings in menu */
+  .user-settings-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 8px;
+    font-size: 13px; color: var(--text2);
+  }
+  .user-settings-name {
+    flex: 1; font-weight: 500; color: var(--text);
+  }
+  .user-settings-role {
+    font-size: 10px; padding: 2px 8px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .user-settings-role.dev { background: rgba(251,191,36,0.15); color: var(--warning); }
+  .user-settings-role.user-role { background: var(--accent-glow); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- AVATAR MODE — fullscreen video background + back button -->
+<video id="avatar-video" autoplay playsinline muted></video>
+<button id="avatar-back-btn" onclick="toggleAvatarMode(false)">← Zpět</button>
+
+<!-- CONNECTING OVERLAY -->
+<div id="connecting">
+  <div class="spinner"></div>
+  <h2>Připojuji se...</h2>
+  <p>Čekám na server</p>
+</div>
+
+<!-- USER LOGIN OVERLAY -->
+<div class="user-login-overlay" id="user-login-overlay">
+  <div class="user-login-box">
+    <h2>👤 Vyberte uživatele</h2>
+    <p class="subtitle">Každý uživatel má vlastní vzpomínky a fakta</p>
+    <div class="user-list" id="user-list">
+      <!-- populated by JS -->
+    </div>
+    <div style="font-size:11px;color:var(--text3);text-align:center;margin-top:4px">— nebo vytvořte nový účet —</div>
+    <div class="user-create-row">
+      <input class="user-create-input" id="new-user-input" placeholder="Jméno uživatele..." maxlength="32">
+      <button class="user-create-btn" onclick="createNewUser()">Vytvořit</button>
+    </div>
+    <div class="user-create-row" style="gap:8px;align-items:center">
+      <label style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="new-user-dev-checkbox" style="accent-color:var(--warning)">
+        <span>Developer (big boss) účet</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE SIDEBAR OVERLAY -->
+<div class="mobile-overlay" id="mobile-overlay" onclick="toggleSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <img class="sidebar-logo" src="/logo" alt="Aneko" onerror="this.style.display='none'">
+    <span class="sidebar-title sidebar-label">Aneko</span>
+  </div>
+
+  <div class="sidebar-actions">
+    <!-- + Nový chat -->
+    <button class="sidebar-btn" onclick="newChat()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="sidebar-label">Nový chat</span>
+    </button>
+
+    <!-- Konverzace -->
+    <button class="sidebar-btn" id="btn-chats" onclick="toggleChatList()">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="sidebar-label">Konverzace</span>
+    </button>
+    <div class="sidebar-chats" id="sidebar-chat-list" style="display:none">
+      <!-- populated dynamically -->
+    </div>
+
+    <!-- Menu / Nastavení -->
+    <button class="sidebar-btn" onclick="openMenu()">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span class="sidebar-label">Menu</span>
+    </button>
+  </div>
+
+  <div class="sidebar-section-title">Aktivní chat</div>
+  <div class="sidebar-btn" style="cursor:default;font-size:11px;color:var(--text3);padding:4px 12px">
+    <svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span class="sidebar-footer-text sidebar-label" id="active-chat-name" style="font-family:'JetBrains Mono',monospace;font-size:10px">—</span>
+  </div>
+
+  <div class="sidebar-section-title">Aktivní model</div>
+  <div class="sidebar-footer">
+    <div class="sidebar-btn" style="cursor:default;font-size:11px;color:var(--text3);padding:4px 12px">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <span class="sidebar-footer-text sidebar-label" id="model-name-footer" style="font-family:'JetBrains Mono',monospace;font-size:10px">—</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button id="mobile-menu-btn" onclick="toggleSidebar()" title="Menu">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="topbar-model" id="topbar-model-name">
+      <span class="model-dot"></span>
+      <span>Načítám model...</span>
+    </div>
+    <div class="topbar-right">
+      <div class="user-badge" id="user-badge" onclick="openMemories()" title="Vzpomínky & profil" style="display:none">
+        <span class="user-dot" id="user-badge-dot"></span>
+        <span id="user-badge-name">—</span>
+      </div>
+      <span class="vision-badge" id="vision-badge" style="display:none">👁 Vision</span>
+      <div class="status-indicator">
+        <div class="status-dot" id="status-dot"></div>
+        <span class="status-text" id="status-text">Připojeno</span>
+      </div>
+      <button class="btn" id="avatar-toggle-btn" onclick="toggleAvatarMode(true)" title="Avatar mód">🎭</button>
+    </div>
+  </div>
+
+  <!-- CONTEXT TOKEN BAR -->
+  <div class="context-bar">
+    <div class="context-bar-track">
+      <div class="context-bar-fill" id="context-fill"></div>
+    </div>
+    <div class="context-stats">
+      <span>
+        <span class="context-stat-label">Využito </span>
+        <span class="context-stat-value" id="ctx-used">0</span>
+      </span>
+      <span>
+        <span class="context-stat-label">Odpověď </span>
+        <span class="context-stat-value accent" id="ctx-response">0</span>
+      </span>
+      <span>
+        <span class="context-stat-label">Max </span>
+        <span class="context-stat-value" id="ctx-max">28 000</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- CHAT MESSAGES -->
+  <div id="chat"></div>
+
+  <!-- IMAGE PREVIEW -->
+  <div id="image-preview-wrap">
+    <img id="image-preview" src="" alt="Náhled">
+    <button id="image-remove-btn" onclick="removeImage()" title="Odebrat obrázek">✕</button>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div id="input-area">
+    <button class="btn" id="mic-btn" title="Mikrofon">🎤</button>
+    <button class="btn" id="file-btn" title="Přiložit obrázek">🖼</button>
+    <input type="file" id="file-input" accept="image/*" style="display:none">
+    <button class="btn" id="camera-btn" title="Foť (📷 zadní / 🤳 selfie — pravý klik = přepnout)">📷</button>
+    <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none">
+    <textarea id="text-input" placeholder="Napiš zprávu..." rows="1"></textarea>
+    <button class="btn" id="send-btn" title="Odeslat">➤</button>
+    <button class="btn" id="stop-btn" title="Zastavit generování" style="display:none">⏹</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MENU OVERLAY (models, restart, etc.)
+     ═══════════════════════════════════════════ -->
+<div class="menu-overlay" id="menu-overlay" onclick="closeMenuOutside(event)">
+  <div class="menu-panel" onclick="event.stopPropagation()">
+    <div class="menu-header">
+      <h2>Menu</h2>
+      <button class="menu-close-btn" onclick="closeMenu()">✕</button>
+    </div>
+
+    <!-- MODELS SECTION -->
+    <div class="menu-section">
+      <div class="menu-section-title">⭐ Doporučené modely</div>
+      <div class="model-list" id="menu-model-list-rec">
+        <div style="color:var(--text3);font-size:12px;padding:8px">Načítám...</div>
+      </div>
+    </div>
+
+    <div class="menu-section" style="padding-top:4px">
+      <div class="menu-section-title">🔧 Tools modely (MCP)</div>
+      <div class="model-list" id="menu-model-list-tools">
+        <div style="color:var(--text3);font-size:12px;padding:8px">Načítám...</div>
+      </div>
+    </div>
+
+
+    <div class="menu-section" style="padding-top:4px">
+      <div class="menu-section-title">Ostatní modely</div>
+      <div class="model-list" id="menu-model-list-other">
+        <div style="color:var(--text3);font-size:12px;padding:8px">Načítám...</div>
+      </div>
+    </div>
+
+    <div class="menu-divider"></div>
+
+    <!-- ACTIONS -->
+    <div class="menu-section">
+      <div class="menu-section-title">Akce</div>
+
+      <!-- TTS Toggle -->
+      <div class="tts-toggle-row">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <label class="tts-toggle-label" for="tts-checkbox">TTS (hlasový výstup)</label>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tts-checkbox" checked onchange="onTtsToggle(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <!-- RVC Toggle + Voice Select -->
+      <div class="tts-toggle-row">
+        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        <label class="tts-toggle-label" for="rvc-checkbox">RVC Voice</label>
+        <label class="toggle-switch">
+          <input type="checkbox" id="rvc-checkbox" checked onchange="onRvcToggle(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div id="rvc-voice-select-row" style="padding:4px 12px 10px 42px;display:flex;align-items:center;gap:8px">
+        <select id="rvc-voice-select" onchange="onRvcVoiceChange(this.value)" style="
+          flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+          padding:6px 10px;color:var(--text);font-family:inherit;font-size:12px;
+          outline:none;cursor:pointer;appearance:none;
+          background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%237a7a9a%22 stroke-width=%222%22><polyline points=%226 9 12 15 18 9%22/></svg>');
+          background-repeat:no-repeat;background-position:right 8px center;padding-right:28px;
+        ">
+          <option value="">Načítám...</option>
+        </select>
+        <button id="rvc-preview-btn" onclick="previewRvcVoice()" title="Přehrát ukázku hlasu" style="
+          background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+          padding:6px 10px;color:var(--text2);font-size:11px;cursor:pointer;
+          font-family:inherit;transition:all 0.15s;white-space:nowrap;
+          display:flex;align-items:center;gap:4px;
+        ">▶ Preview</button>
+        <span id="rvc-voice-status" style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace"></span>
+      </div>
+
+      <!-- TTS Speed Slider -->
+      <div class="tts-toggle-row" style="flex-wrap:wrap">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <label class="tts-toggle-label">Rychlost TTS</label>
+        <span id="tts-speed-value" style="font-size:12px;color:var(--accent);font-family:'JetBrains Mono',monospace;min-width:36px;text-align:right">1.0×</span>
+      </div>
+      <div style="padding:0 12px 10px 42px">
+        <input type="range" id="tts-speed-slider" min="0.5" max="2.0" step="0.05" value="1.0"
+          oninput="onTtsSpeedChange(this.value)"
+          style="width:100%;accent-color:var(--accent);cursor:pointer;height:4px">
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px">
+          <span>0.5× pomalé</span>
+          <span>1.0× norm</span>
+          <span>2.0× rychlé</span>
+        </div>
+      </div>
+
+      <!-- Lip Sync output device (sends TTS audio copy to VB-Cable for VSeeFace) -->
+      <div class="tts-toggle-row" style="flex-wrap:wrap">
+        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        <label class="tts-toggle-label">Lip sync výstup</label>
+      </div>
+      <div style="padding:0 12px 10px 42px">
+        <select id="lipsync-device-select" onchange="onLipSyncDeviceChange(this.value)"
+          style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px;font-family:inherit;cursor:pointer">
+          <option value="">Vypnuto</option>
+        </select>
+        <div style="font-size:9px;color:var(--text3);margin-top:3px">Pošle kopii TTS zvuku na zvolené zařízení (VB-Cable → VSeeFace lip sync)</div>
+      </div>
+
+      <!-- Image Gen Toggle -->
+      <div class="tts-toggle-row">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <label class="tts-toggle-label" for="imagegen-checkbox">Generování obrázků</label>
+        <label class="toggle-switch">
+          <input type="checkbox" id="imagegen-checkbox" checked onchange="onImageGenToggle(this.checked)">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <!-- Streaming toggle (tools models only) -->
+      <div id="streaming-toggle-section" style="display:none">
+        <div class="tts-toggle-row" title="Přepne na /v1/chat/completions SSE streaming — MCP tools budou nedostupné">
+          <svg viewBox="0 0 24 24"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <label class="tts-toggle-label">Streaming mode <span style="color:var(--warning);font-size:10px">⚠️ vypne MCP tools</span></label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="streaming-toggle" onchange="onStreamingToggleChange(this.checked)">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Reasoning toggle (reasoning models only) -->
+      <div id="reasoning-toggle-section" style="display:none">
+        <div class="tts-toggle-row" title="Posílá jinja_config: {enable_thinking} — u Qwen3 vypne přemýšlení, u Gemma 4 aktivuje skrytý reasoning mód">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <label class="tts-toggle-label">Reasoning / thinking</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="reasoning-toggle" checked onchange="onReasoningToggleChange(this.checked)">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <button class="menu-item" onclick="clearConversation();closeMenu()">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Vymazat konverzaci
+      </button>
+      <button class="menu-item" onclick="newChat();closeMenu()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nový chat
+      </button>
+      <button class="menu-item danger" onclick="restartBackend();closeMenu()">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Restart backendu
+      </button>
+    </div>
+
+    <div class="menu-divider"></div>
+
+    <!-- USER MANAGEMENT -->
+    <div class="menu-section" id="menu-user-section">
+      <div class="menu-section-title">👤 Uživatel</div>
+      <div class="user-settings-row" id="menu-user-info">
+        <!-- populated by JS -->
+      </div>
+      <button class="menu-item" onclick="openMemories();closeMenu()">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" fill="currentColor" stroke="none"/><path d="M12 14c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="currentColor" stroke="none"/></svg>
+        Vzpomínky & fakta
+      </button>
+      <button class="menu-item" onclick="switchUser()">
+        <svg viewBox="0 0 24 24"><path d="M16 17v2H2v-2s0-4 7-4 7 4 7 4m-3.5-9.5A3.5 3.5 0 1 0 9 4a3.5 3.5 0 0 0 3.5 3.5"/><path d="M15.94 13A5.32 5.32 0 0 1 18 17v2h4v-2s0-3.63-6.06-4M15 4a3.39 3.39 0 0 0-1.93.59 5 5 0 0 1 0 5.82A3.39 3.39 0 0 0 15 11a3.5 3.5 0 0 0 0-7z"/></svg>
+        Přepnout uživatele
+      </button>
+    </div>
+
+    <div class="menu-divider"></div>
+
+    <!-- SYSTEM PROMPT EDITOR -->
+    <div class="menu-section">
+      <div class="menu-section-title">System Prompt</div>
+      <textarea class="system-prompt-editor" id="system-prompt-editor" placeholder="Napiš system prompt..."></textarea>
+      <div style="display:flex;align-items:center;margin-top:6px">
+        <button class="prompt-save-btn" onclick="saveSystemPrompt()">Uložit prompt</button>
+        <span class="prompt-saved-msg" id="prompt-saved-msg">Uloženo!</span>
+      </div>
+    </div>
+
+    <div class="menu-divider"></div>
+
+    <!-- INFO -->
+    <div class="menu-section">
+      <div class="menu-section-title">Info &amp; nástroje</div>
+      <button class="menu-item" onclick="openDocs();closeMenu()">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Docs
+      </button>
+      <button class="menu-item" onclick="openConsole();closeMenu()">
+        <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        Konzole
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DOCS OVERLAY
+     ═══════════════════════════════════════════ -->
+<div class="docs-overlay" id="docs-overlay" onclick="closeDocsOutside(event)">
+  <div class="docs-panel" onclick="event.stopPropagation()">
+    <div class="docs-header">
+      <h2>📖 Dokumentace</h2>
+      <button class="menu-close-btn" onclick="closeDocs()">✕</button>
+    </div>
+    <!-- ════════════════════════════════════════════════════════════
+         DOCS CONTENT — ZDE SI MŮŽEŠ DOPSAT ZBYTEK DOKUMENTACE
+         Stačí přidat další <h3> a <p> bloky níže.
+         ════════════════════════════════════════════════════════════ -->
+    <div class="docs-body" id="docs-body">
+      <h3>Co je Aneko?</h3>
+      <p>
+        Aneko je <span class="docs-tag purple">AI Chat WebUI</span> — lokální AI asistentka s vlastním hlasem,
+        avatarem a schopností generovat obrázky. Celý stack běží lokálně přes <code>LM Studio</code>,
+        takže žádná data neopouštějí tvůj počítač. Kecáš s AI, slyšíš ji mluvit, vidíš ji reagovat —
+        a všechno to frčí na tvém vlastním hardware.
+      </p>
+
+      <h3>Funkce</h3>
+      <p>
+        <span class="docs-tag green">Chat</span> Konverzace s lokálními LLM modely, automatická komprese kontextu když dojde místo<br>
+        <span class="docs-tag green">TTS</span> Hlas přes Kokoro → RVC pipeline, streamovaný po segmentech pro rychlou odezvu<br>
+        <span class="docs-tag green">Vision</span> Posílání obrázků — paste, drag&amp;drop, tlačítko 🖼 pro výběr souboru, nebo 📷 fotka z mobilu<br>
+        <span class="docs-tag green">Image Gen</span> Generování obrázků přes ComfyUI workflow přímo v chatu<br>
+        <span class="docs-tag green">Historie</span> Ukládání a načítání chatů, fulltextové vyhledávání<br>
+        <span class="docs-tag green">Avatar</span> VSeeFace avatar mód — Aneko na pozadí s průhledným glass UI<br>
+        <span class="docs-tag yellow">Reasoning</span> Zobrazení think/reasoning bloků, toggle pro zapnutí/vypnutí myšlení<br>
+        <span class="docs-tag yellow">Tools</span> MCP tool calling — Wikipedia, DuckDuckGo, Playwright<br>
+        <span class="docs-tag yellow">Streaming</span> Volitelný přepínač mezi streaming a tools režimem
+      </p>
+
+      <h3>Architektura</h3>
+      <p>
+        Backend: <code>FastAPI</code> + <code>WebSocket</code> server (<code>server.py</code>),
+        AI logika v <code>AI_Waifu_main.py</code>. Frontend je jeden HTML soubor s vanilla JS — žádný framework, žádný build step.
+        Modely se volají přes LM Studio API (<code>/v1/chat/completions</code> pro streaming,
+        <code>/api/v1/chat</code> pro tools modely s MCP). Token limit je <code>28 000</code> (nebo <code>70 000</code>
+        pro tools modely), max odpověď <code>3 600</code> tokenů.
+      </p>
+
+      <h3>Hardware</h3>
+      <p>
+        Tenhle projekt jede na laptopu: <code>RTX 5060 Laptop (8GB VRAM)</code> + <code>Ryzen 7 270 s Radeon 780M iGPU</code>.
+        Větší modely se načtou i na <code>32 GB DDR5 RAM</code> (offload). VSeeFace avatar běží na iGPU,
+        aby RTX VRAM zůstala volná pro AI modely.
+      </p>
+
+      <h3>Historie projektu</h3>
+      <p>
+        Aneko v1 vznikla v létě 2025 vibe codingem přes <code>ChatGPT</code> — pipeline byl
+        <code>Web → Flask → Ollama → Flask → Web</code> pro chat a <code>Ollama → Coqui TTS → RVC → Flask → Web</code>
+        pro hlas. Fungovalo to, ale ChatGPT context window to nakonec pohřbil.
+        V únoru 2026 jsem projekt oživil od nuly — tentokrát s <code>Claude Sonnet</code> a <code>Opus</code>,
+        kteří stojí za většinou kódu v téhle nové verzi.
+      </p>
+
+      <!-- ══════════════════════════════════════════════════════
+           AVATAR MODE
+           ══════════════════════════════════════════════════════ -->
+
+      <h3>🎭 Avatar mód (VSeeFace)</h3>
+      <p>
+        Avatar mód přepne UI do immersive režimu — VSeeFace virtuální kamera zabere celé pozadí,
+        chat bubliny se změní na průhledné glass panely a zbytek UI (sidebar, topbar) zmizí.
+        Tlačítko <strong>← Zpět</strong> vlevo nahoře tě vrátí do normálu.
+      </p>
+      <p>
+        <strong>Co potřebuješ:</strong><br>
+        • <code>VSeeFace</code> spuštěný s načteným VRM modelem (v projektu je <code>Waifu1.0.vrm</code>)<br>
+        • Zapnutou virtuální kameru ve VSeeFace (tlačítko „Start" v Camera sekci)<br>
+        • Ve VSeeFace: <em>Settings → Receive data</em> zapnuté na portu <code>39540</code> (pro výrazy obličeje)
+      </p>
+      <p>
+        <strong>Jak to funguje:</strong><br>
+        • Klikni na 🎭 tlačítko v topbaru → prohlížeč si vyžádá přístup ke kameře<br>
+        • Automaticky se najde VSeeFace/UnityCapture virtuální kamera<br>
+        • Spustí se idle animace — Aneko dýchá, mrká, jemně se pohybuje (žádný T-pose)<br>
+        • Emoce v odpovědích (<code>[happy]</code>, <code>[sad]</code>, <code>[angry]</code>,
+        <code>[surprised]</code>, <code>[neutral]</code>) mění výraz obličeje v reálném čase<br>
+        • Emoce se drží 8 sekund a pak se vrátí do neutrálního stavu
+      </p>
+      <p>
+        <strong>Idle animace posílá přes OSC:</strong><br>
+        • Rotace kostí — dýchání (Spine/Chest), pohyb hlavy, sway na bocích, ruce dole v přirozené pozici<br>
+        • Blendshapes — mrkání v náhodných intervalech + emoce z odpovědí<br>
+        • VSeeFace se spouští s <code>-force-device-index 1</code> pro rendering na iGPU<br>
+        • Vyžaduje <code>pip install python-osc</code>
+      </p>
+
+      <!-- ══════════════════════════════════════════════════════
+           UI OVLÁDÁNÍ
+           ══════════════════════════════════════════════════════ -->
+
+      <h3>🎮 Ovládání</h3>
+      <p>
+        <span class="docs-tag green">Stop</span>
+        <strong>Zastavení generování</strong><br>
+        Červené ⏹ tlačítko se objeví místo odesílacího tlačítka, když Aneko odpovídá.
+        Kliknutím okamžitě zastavíš generování — odpověď se uloží tak jak je.<br><br>
+
+        <span class="docs-tag green">Streaming toggle</span>
+        <strong>Přepínač streamování</strong><br>
+        Viditelný jen u tools modelů. Když ho zapneš, odpovědi přijdou token po tokenu
+        místo celé najednou — ale <strong>vypne to MCP nástroje</strong> (Wikipedia, DuckDuckGo, Playwright).
+        Hodí se, když chceš rychlejší odezvu a nepotřebuješ tools.<br><br>
+
+        <span class="docs-tag green">Reasoning toggle</span>
+        <strong>Přepínač myšlení</strong><br>
+        U modelů co podporují reasoning (Qwen3, Gemma 4 atd.) můžeš zapnout nebo vypnout
+        <code>&lt;think&gt;</code> bloky.
+        <br><br>
+
+        <span class="docs-tag green">Vision</span>
+        <strong>Obrázky do chatu</strong><br>
+        U vision modelů se objeví tlačítko 🖼 pro výběr souboru. Na mobilu je navíc tlačítko 📷
+        co otevře přímo fotoaparát. Obrázky můžeš taky vložit přes paste (<code>Ctrl+V</code>)
+        nebo přetáhnout do chatu.
+      </p>
+
+      <!-- ══════════════════════════════════════════════════════
+           AI TOOLS — DOKUMENTACE NÁSTROJŮ
+           ══════════════════════════════════════════════════════ -->
+
+      <h3>🛠️ AI Nástroje — Obecné (všechny modely)</h3>
+      <p>
+        Tyhle nástroje fungují na <strong>všech modelech</strong> — AI je volá speciálními tagy ve své odpovědi.
+        Žádné MCP, žádný tool calling, prostě tagy v textu.
+      </p>
+      <p>
+        <span class="docs-tag green">Image Gen</span>
+        <strong>Generování obrázků</strong><br>
+        <em>Tag:</em> <code>[image: popis obrázku v angličtině]</code><br>
+        Když chceš obrázek, Aneko vloží tag do odpovědi. Ten se pošle do <code>ComfyUI</code>
+        a vygenerovaný obrázek se objeví přímo v chatu. Max 1 obrázek na zprávu.
+        Tagy uvnitř <code>&lt;think&gt;</code> bloků se ignorují.<br>
+        <em>Příklad:</em> <code>[image: anime girl smiling, cherry blossoms, sunset]</code>
+      </p>
+      <p>
+        <span class="docs-tag green">Calculator</span>
+        <strong>Kalkulačka</strong><br>
+        <em>Tag:</em> <code>[calc: matematický výraz]</code><br>
+        Výraz se bezpečně vyhodnotí přes Python <code>ast</code> modul (žádný <code>eval</code>).<br>
+        <em>Operace:</em> <code>+ - * / ** % //</code> &nbsp;
+        <em>Funkce:</em> <code>sqrt, sin, cos, tan, log, log10, log2, ceil, floor, abs, round, min, max, pow</code> &nbsp;
+        <em>Konstanty:</em> <code>pi</code>, <code>e</code><br>
+        <em>Příklad:</em> <code>[calc: sqrt(144) + 2**3]</code> → <strong>20</strong>
+      </p>
+
+      <h3>🔧 AI Nástroje — Tools modely (MCP)</h3>
+      <p>
+        Tyhle nástroje jsou jen pro <strong>modely s MCP tool calling</strong>.
+        Využívají LM Studio MCP endpoint (<code>/api/v1/chat</code>) s externími MCP servery.
+        Model sám rozhodne, kdy a který nástroj zavolat.
+      </p>
+      <p>
+        <span class="docs-tag yellow">Wikipedia</span>
+        <strong>Prohledávání Wikipedie</strong><br>
+        <em>MCP:</em> <code>mcp/wikipedia</code><br>
+        AI vyhledá a přečte články na Wikipedii, když potřebuje faktické informace,
+        historická fakta, biografické údaje nebo vědecké koncepty.<br>
+        <em>Příklad:</em> „Kdo vynalezl žárovku?" → AI najde odpověď na Wikipedii.
+      </p>
+      <p>
+        <span class="docs-tag yellow">DuckDuckGo</span>
+        <strong>Webové vyhledávání</strong><br>
+        <em>MCP:</em> <code>danielsig/duckduckgo</code><br>
+        Vyhledávání na internetu pro aktuální informace — novinky, počasí, recenze, cokoliv
+        co model nemá ve svých tréninkových datech.<br>
+        <em>Příklad:</em> „Jaké je dnes počasí v Praze?" → AI vyhledá online.
+      </p>
+      <p>
+        <span class="docs-tag yellow">Playwright</span>
+        <strong>Webový prohlížeč</strong><br>
+        <em>MCP:</em> <code>mcp/playwright</code><br>
+        AI může otevřít konkrétní webovou stránku, přečíst její obsah a extrahovat data.
+        Headless prohlížeč přes Playwright — navigace, čtení textu, klikání na elementy.<br>
+        <em>Příklad:</em> „Přečti mi článek na tomhle odkazu" → AI otevře stránku a vytáhne text.
+      </p>
+
+      <h3>⚙️ Jak Tools modely fungují</h3>
+      <p>
+        Tools modely používají <code>/api/v1/chat</code> endpoint místo standardního
+        <code>/v1/chat/completions</code>. Tento endpoint přijímá <code>"integrations"</code> pole
+        se seznamem MCP serverů. LM Studio obstará tool calling automaticky —
+        model rozhodne co zavolat, pošle request na MCP server a výsledek zapracuje do odpovědi.<br><br>
+        <strong>Omezení:</strong> Tools modely defaultně <strong>nestreamují</strong> — odpověď přijde celá najednou
+        po dokončení tool callů. Pokud chceš streaming, zapni ho v Akce sekci (ale přijdeš o tools).
+        Token limit je vyšší (<code>70 000</code> vs <code>28 000</code>), protože tool cally žerou extra tokeny.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     CONSOLE OVERLAY (activity log)
+     ═══════════════════════════════════════════ -->
+<div class="console-overlay" id="console-overlay" onclick="closeConsoleOutside(event)">
+  <div class="console-panel" onclick="event.stopPropagation()">
+    <div class="console-header">
+      <h2>
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--success);fill:none;stroke-width:2;stroke-linecap:round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        Konzole
+      </h2>
+      <div class="console-header-actions">
+        <button class="console-header-btn" onclick="clearConsoleLog()">Clear</button>
+        <button class="menu-close-btn" onclick="closeConsole()" style="font-size:18px">✕</button>
+      </div>
+    </div>
+    <div class="console-log" id="console-log">
+      <!-- entries populated by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MEMORIES OVERLAY (pinned facts editor)
+     ═══════════════════════════════════════════ -->
+<div class="memories-overlay" id="memories-overlay" onclick="closeMemoriesOutside(event)">
+  <div class="memories-panel" onclick="event.stopPropagation()">
+    <div class="memories-header">
+      <h2>🧠 Vzpomínky <span id="memories-user-label" style="font-size:12px;color:var(--text2);font-weight:400"></span></h2>
+      <button class="menu-close-btn" onclick="closeMemories()">✕</button>
+    </div>
+    <div class="memories-body">
+      <div class="memories-info">
+        Fakta která Aneko ví o tobě a používá je v konverzaci.
+        Přidej cokoliv — jméno, záliby, vnitřní vtipy, preference...
+      </div>
+      <div id="memories-list">
+        <!-- populated by JS -->
+      </div>
+      <div class="memories-add-row">
+        <textarea class="memories-add-input" id="memory-add-input" placeholder="Nový fakt o tobě..." rows="1"></textarea>
+        <button class="memories-add-btn" onclick="addMemoryFact()">+ Přidat</button>
+      </div>
+      <div class="memories-saved-msg" id="memories-saved-msg">Uloženo!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════
+const TOKEN_LIMIT_DEFAULT = 28000;
+const TOKEN_LIMIT_TOOLS   = 70000;
+const MAX_TOKENS = 3600;
+
+let TOKEN_LIMIT = TOKEN_LIMIT_DEFAULT;
+
+function getTokenLimit(modelId) {
+  return TOOLS_IDS.includes(modelId) ? TOKEN_LIMIT_TOOLS : TOKEN_LIMIT_DEFAULT;
+}
+
+function applyTokenLimit(modelId) {
+  TOKEN_LIMIT = getTokenLimit(modelId);
+  const fmt = TOKEN_LIMIT.toLocaleString("cs-CZ");
+  document.getElementById("ctx-max").textContent = fmt;
+}
+
+// ═══════════════════════════════════════════
+// MODEL SHORT NAMES
+// ═══════════════════════════════════════════
+const MODEL_SHORT_NAMES = {
+  "huihui-ai_huihui-gemma-3n-e4b-it-abliterated": "Gemma 3N Abliterated",
+  "crow-9b-opus-4.6-distill-heretic_qwen3.5":     "Qwen 3.5 9B Heretic",
+  "qwen3.5-9b-uncensored-hauhaucs-aggressive":     "Qwen 3.5 9B Uncensored",
+  "jan-v1-4b":                                      "Jan v1 4B",
+  "jan-v3-4b-base-instruct":                        "Jan v3 4B",
+  "qwen3.5-9b-claude-4.6-opus-reasoning-distilled": "Qwen 3.5 9B Opus Distill",
+  "google/gemma-3n-e4b":                            "Gemma 3N E4B",
+  "openai-gpt-oss-20b-heretic-uncensored-neo-imatrix": "GPT OSS 20B Heretic",
+  "ministral-3-8b-reasoning-2512":                  "Ministral 3 8B",
+  "huihui-ministral-3-8b-reasoning-2512-abliterated": "Ministral 3 8B Abl.",
+  "qwen3.5-35b-a3b":                                "Qwen 3.5 35B A3B",
+  "huihui-qwen3.5-35b-a3b-abliterated-i1":          "Qwen 3.5 35B Abliterated",
+  "gemma-4-e4b-uncensored-hauhaucs-aggressive":      "Gemma 4 E4B Uncensored",
+  "gemma-4-26b-a4b-it@iq3_xxs":                     "Gemma 4 26B A4B",
+  "zai-org/glm-4.7-flash":                          "GLM-4.7 Flash",
+};
+
+function getShortModelName(id) {
+  if (MODEL_SHORT_NAMES[id]) return MODEL_SHORT_NAMES[id];
+  // Fallback: vezmi poslední segment, odstraň hash/verze, zkrať
+  let name = id.split("/").pop().replace(/_/g, " ");
+  if (name.length > 24) name = name.slice(0, 22) + "…";
+  return name;
+}
+
+// ═══════════════════════════════════════════
+// SIDEBAR
+// ═══════════════════════════════════════════
+let sidebarOpen = false;
+function toggleSidebar() {
+  // Only used on mobile — desktop uses CSS :hover
+  const sb = document.getElementById("sidebar");
+  const ov = document.getElementById("mobile-overlay");
+  if (window.innerWidth <= 768) {
+    sidebarOpen = !sidebarOpen;
+    sb.classList.toggle("mobile-open", sidebarOpen);
+    ov.classList.toggle("visible", sidebarOpen);
+  }
+}
+
+let chatListVisible = false;
+function toggleChatList() {
+  chatListVisible = !chatListVisible;
+  const btn = document.getElementById("btn-chats");
+  btn.classList.toggle("active", chatListVisible);
+  const list = document.getElementById("sidebar-chat-list");
+  list.style.display = chatListVisible ? "block" : "none";
+  if (chatListVisible) loadChatList();
+}
+
+// ═══════════════════════════════════════════
+// MENU OVERLAY
+// ═══════════════════════════════════════════
+function openMenu() {
+  loadModelsMenu();
+  loadSystemPrompt();
+  loadTtsSpeed();
+  loadStreamingToggle();
+  loadReasoningToggle();
+  populateLipSyncDevices();
+  updateMenuUserInfo();
+  document.getElementById("menu-overlay").classList.add("open");
+}
+function closeMenu() {
+  document.getElementById("menu-overlay").classList.remove("open");
+}
+function closeMenuOutside(e) {
+  if (e.target === document.getElementById("menu-overlay")) closeMenu();
+}
+
+// ═══════════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════════
+const WS_URL = `wss://${location.host}/ws`;
+let ws = null, isProcessing = false;
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    document.getElementById("connecting").style.display = "none";
+    setStatus("idle");
+    checkVisionModel();
+    loadChatListSidebar();
+    loadRvcVoices();
+    consoleLog("system", "WebSocket připojen.");
+  };
+  ws.onclose = () => {
+    setStatus("offline");
+    document.getElementById("connecting").style.display = "flex";
+    consoleLog("warn", "WebSocket odpojen. Pokus o reconnect za 3s...");
+    setTimeout(connect, 3000);
+  };
+  ws.onerror = () => { setStatus("offline"); consoleLog("error", "WebSocket chyba."); };
+  ws.onmessage = e => handleMessage(JSON.parse(e.data));
+}
+
+// ═══════════════════════════════════════════
+// MESSAGES
+// ═══════════════════════════════════════════
+let typingEl = null;
+let currentStreamBubble = null;
+let streamedText = "";
+let historyIndex = 0;  // tracks conversation_history indices
+
+function handleMessage(msg) {
+  if (msg.type === "status") {
+    setStatus(msg.text);
+    if (msg.text === "thinking") { showTyping(); setStatusText("Přemýšlím..."); consoleLog("ai", "Stav: přemýšlím..."); }
+    else if (msg.text === "generating_tts") { hideTyping(); setStatusText("Generuji hlas..."); consoleLog("audio", "Stav: generuji TTS..."); }
+    else if (msg.text === "generating_image") { setStatusText("Generuji obrázek..."); setStatus("tts"); _showImagePlaceholder(); consoleLog("image", "Stav: generuji obrázek..."); }
+    else if (msg.text === "idle") { hideTyping(); isProcessing = false; enableInput(); setStatusText("Připojeno"); consoleLog("system", "Stav: idle"); }
+  } else if (msg.type === "text_delta") {
+    hideTyping();
+    if (!currentStreamBubble) {
+      currentStreamBubble = document.createElement("div");
+      currentStreamBubble.className = "bubble ai streaming";
+      document.getElementById("chat").appendChild(currentStreamBubble);
+      streamedText = "";
+    }
+    streamedText += msg.delta;
+    currentStreamBubble.innerHTML = formatAiText(streamedText);
+    scrollBottom();
+  } else if (msg.type === "text") {
+    hideTyping();
+    if (currentStreamBubble) {
+      // Finalize streaming bubble
+      currentStreamBubble.classList.remove("streaming");
+      currentStreamBubble.innerHTML = formatAiText(msg.text);
+      currentStreamBubble.dataset.historyIndex = historyIndex;
+      currentStreamBubble.dataset.audioB64 = "";
+      addBubbleActions(currentStreamBubble, "ai");
+      lastAiBubble = currentStreamBubble;
+      currentStreamBubble = null;
+      streamedText = "";
+    } else {
+      addAiBubble(msg.text);
+    }
+    historyIndex++;
+    updateTokens(msg.tokens, msg.total_tokens);
+    const preview = msg.text.replace(/<think>[\s\S]*?<\/think>/i, "").replace(/\[(happy|sad|angry|surprised|neutral)\]/gi, "").trim().slice(0, 80);
+    consoleLog("ai", `Odpověď (${msg.tokens} tok): ${preview}${msg.text.length > 80 ? "…" : ""}`);
+  } else if (msg.type === "audio") {
+    audioQueue.push(msg.data);
+    if (msg.segment === 0) { attachAudioToLastBubble(msg.data); consoleLog("audio", "Audio segment #0 přijat."); }
+    else { appendAudioToLastBubble(msg.data); consoleLog("audio", `Audio segment #${msg.segment} přijat.`); }
+    maybePlayNextSegment();
+  } else if (msg.type === "image") {
+    addImageBubble(msg.data, msg.prompt);
+    consoleLog("image", `Obrázek vygenerován: ${msg.prompt}`);
+  } else if (msg.type === "chat_title") {
+    setActiveChatName(msg.title);
+    document.title = msg.title + " — Aneko";
+    loadChatListSidebar();
+    consoleLog("system", `Název chatu aktualizován: ${msg.title}`);
+  } else if (msg.type === "edit_ai_done") {
+    consoleLog("system", `AI message at index ${msg.index} saved.`);
+  } else if (msg.type === "error") {
+    hideTyping(); addSystemMessage("⚠️ " + msg.text); isProcessing = false; enableInput();
+    consoleLog("error", msg.text);
+  }
+}
+
+// ═══════════════════════════════════════════
+// AUDIO STREAMING QUEUE
+// ═══════════════════════════════════════════
+let audioCtx = null, currentSource = null, currentPlayingBtn = null;
+let audioQueue = [];
+let audioPlaying = false;
+let _manualPlayBtn = null;
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+async function maybePlayNextSegment() {
+  if (audioPlaying || audioQueue.length === 0) return;
+  const b64 = audioQueue.shift();
+  audioPlaying = true;
+  try {
+    const ctx = getCtx();
+    if (ctx.state === "suspended") await ctx.resume();
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const buf = await ctx.decodeAudioData(bytes.buffer);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    _sendToLipSync(b64);
+    currentSource = src;
+    src.onended = () => {
+      currentSource = null;
+      audioPlaying = false;
+      if (audioQueue.length > 0) {
+        maybePlayNextSegment();
+      } else {
+        if (_manualPlayBtn) {
+          _manualPlayBtn.classList.remove("playing");
+          _manualPlayBtn.innerHTML = "🔊 Přehrát";
+          _manualPlayBtn = null;
+        }
+        currentPlayingBtn = null;
+      }
+    };
+    src.start();
+  } catch (e) {
+    console.error("Audio segment:", e);
+    audioPlaying = false;
+    maybePlayNextSegment();
+  }
+}
+
+async function playAudioBase64(b64, btn) {
+  try {
+    stopAudio(btn);
+    const ctx = getCtx();
+    if (ctx.state === "suspended") await ctx.resume();
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const buf = await ctx.decodeAudioData(bytes.buffer);
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.connect(ctx.destination);
+    _sendToLipSync(b64);
+    currentSource = src; currentPlayingBtn = btn;
+    if (btn) { btn.classList.add("playing"); btn.innerHTML = "⏹ Zastavit"; }
+    src.onended = () => {
+      currentSource = null;
+      if (btn) { btn.classList.remove("playing"); btn.innerHTML = "🔊 Přehrát"; }
+      currentPlayingBtn = null;
+    };
+    src.start();
+  } catch (e) { console.error("Audio:", e); }
+}
+
+function stopAudio(btn) {
+  audioQueue = [];
+  audioPlaying = false;
+  if (currentSource) { try { currentSource.stop(); } catch (e) {} currentSource = null; }
+  if (_manualPlayBtn && _manualPlayBtn !== btn) {
+    _manualPlayBtn.classList.remove("playing"); _manualPlayBtn.innerHTML = "🔊 Přehrát";
+  }
+  _manualPlayBtn = null;
+  currentPlayingBtn = null;
+  if (btn) { btn.classList.remove("playing"); btn.innerHTML = "🔊 Přehrát"; }
+}
+
+// ═══════════════════════════════════════════
+// STATUS & TOKENS
+// ═══════════════════════════════════════════
+function setStatus(s) {
+  const d = document.getElementById("status-dot");
+  d.className = "status-dot";
+  if (s === "thinking") d.classList.add("thinking");
+  else if (s === "generating_tts") d.classList.add("tts");
+  else if (s === "tts") d.classList.add("tts");
+  else if (s === "offline") d.classList.add("offline");
+}
+function setStatusText(t) { document.getElementById("status-text").textContent = t; }
+
+function updateTokens(responseTokens, totalTokens) {
+  const used = totalTokens || 0;
+  const resp = responseTokens || 0;
+  const pct = Math.min((used / TOKEN_LIMIT) * 100, 100);
+
+  // Update bar
+  const fill = document.getElementById("context-fill");
+  fill.style.width = pct + "%";
+  fill.classList.remove("warning", "danger");
+  if (pct > 85) fill.classList.add("danger");
+  else if (pct > 65) fill.classList.add("warning");
+
+  // Update stats
+  document.getElementById("ctx-used").textContent = used.toLocaleString("cs-CZ");
+  document.getElementById("ctx-response").textContent = resp.toLocaleString("cs-CZ");
+}
+
+// ═══════════════════════════════════════════
+// BUBBLES
+// ═══════════════════════════════════════════
+function showTyping() {
+  if (typingEl) return;
+  typingEl = document.createElement("div");
+  typingEl.className = "typing";
+  typingEl.innerHTML = "<span></span><span></span><span></span>";
+  document.getElementById("chat").appendChild(typingEl);
+  scrollBottom();
+}
+function hideTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+
+function addUserBubble(t) {
+  const d = document.createElement("div");
+  d.className = "bubble user";
+  d.dataset.historyIndex = historyIndex;
+  d.dataset.originalText = t;
+  const textSpan = document.createElement("span");
+  textSpan.className = "bubble-text-content";
+  textSpan.textContent = t;
+  d.appendChild(textSpan);
+  addBubbleActions(d, "user");
+  document.getElementById("chat").appendChild(d);
+  historyIndex++;
+  scrollBottom();
+}
+
+function addBubbleActions(bubble, role) {
+  const actions = document.createElement("div");
+  actions.className = "bubble-actions";
+  if (role === "user") {
+    const editBtn = document.createElement("button");
+    editBtn.className = "bubble-action-btn";
+    editBtn.textContent = "✏️ Edit";
+    editBtn.onclick = (e) => { e.stopPropagation(); startEdit(bubble); };
+    actions.appendChild(editBtn);
+  } else if (role === "ai") {
+    // Copy button
+    const copyBtn = document.createElement("button");
+    copyBtn.className = "bubble-action-btn copy-btn";
+    copyBtn.textContent = "📋 Copy";
+    copyBtn.onclick = (e) => {
+      e.stopPropagation();
+      // Extract raw text from the bubble (skip actions, audio buttons, think blocks)
+      const clone = bubble.cloneNode(true);
+      const remove = clone.querySelectorAll(".bubble-actions, .audio-btn, .think-block, .emotion-badge");
+      remove.forEach(el => el.remove());
+      const rawText = clone.textContent.trim();
+      navigator.clipboard.writeText(rawText).then(() => {
+        // Show toast feedback
+        const toast = document.createElement("span");
+        toast.className = "copy-toast";
+        toast.textContent = "Zkopírováno!";
+        copyBtn.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add("show"));
+        setTimeout(() => { toast.classList.remove("show"); setTimeout(() => toast.remove(), 200); }, 1200);
+      }).catch(() => {
+        // Fallback for non-HTTPS contexts
+        const ta = document.createElement("textarea");
+        ta.value = rawText;
+        ta.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      });
+    };
+    actions.appendChild(copyBtn);
+
+    const editAiBtn = document.createElement("button");
+    editAiBtn.className = "bubble-action-btn";
+    editAiBtn.textContent = "✏️ Edit";
+    editAiBtn.onclick = (e) => { e.stopPropagation(); startEditAi(bubble); };
+    actions.appendChild(editAiBtn);
+    const regenBtn = document.createElement("button");
+    regenBtn.className = "bubble-action-btn";
+    regenBtn.textContent = "🔄 Regenerate";
+    regenBtn.onclick = (e) => { e.stopPropagation(); regenerateMessage(); };
+    actions.appendChild(regenBtn);
+
+    const contBtn = document.createElement("button");
+    contBtn.className = "bubble-action-btn";
+    contBtn.textContent = "▶ Pokračuj";
+    contBtn.onclick = (e) => { e.stopPropagation(); continueMessage(); };
+    actions.appendChild(contBtn);
+
+    // TTS button — generate or replay
+    const ttsBtn = document.createElement("button");
+    ttsBtn.className = "bubble-action-btn tts-action-btn";
+    const hasAudio = bubble.dataset.audioSegments && JSON.parse(bubble.dataset.audioSegments).length > 0;
+    ttsBtn.textContent = hasAudio ? "🔊 Přehraj TTS" : "🔊 Vytvoř TTS";
+    ttsBtn.onclick = (e) => {
+      e.stopPropagation();
+      onTtsBubbleBtn(bubble, ttsBtn);
+    };
+    actions.appendChild(ttsBtn);
+  }
+  bubble.appendChild(actions);
+}
+
+function startEditAi(bubble) {
+  if (isProcessing) return;
+  const idx = parseInt(bubble.dataset.historyIndex);
+
+  // Extract current raw text from the bubble (strip HTML back to plain text)
+  // We need to get the original AI text — grab it from innerHTML and reverse the formatting
+  const actionsEl = bubble.querySelector(".bubble-actions");
+  const thinkBlock = bubble.querySelector(".think-block");
+  let currentText = "";
+
+  // Clone bubble, remove actions and think block, get text
+  const clone = bubble.cloneNode(true);
+  const cloneActions = clone.querySelector(".bubble-actions");
+  if (cloneActions) cloneActions.remove();
+  // Get text content (strips HTML)
+  currentText = clone.textContent.trim();
+  // Remove emotion badge text if present
+  currentText = currentText.replace(/^(😊 happy|😢 sad|😠 angry|😲 surprised|😐 neutral)\s*/i, "").trim();
+
+  // Save original HTML for cancel
+  const originalHTML = bubble.innerHTML;
+
+  bubble.innerHTML = "";
+  const ta = document.createElement("textarea");
+  ta.className = "edit-textarea";
+  ta.value = currentText;
+  ta.rows = 4;
+  ta.style.minHeight = "80px";
+  bubble.appendChild(ta);
+
+  const btns = document.createElement("div");
+  btns.className = "edit-actions";
+  const saveBtn = document.createElement("button");
+  saveBtn.className = "edit-save-btn";
+  saveBtn.textContent = "Save";
+  saveBtn.onclick = () => {
+    const newText = ta.value.trim();
+    if (!newText || !ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: "edit_ai", index: idx, text: newText }));
+    // Optimistically update the bubble
+    bubble.innerHTML = formatAiText(newText);
+    bubble.dataset.historyIndex = idx;
+    addBubbleActions(bubble, "ai");
+    consoleLog("system", `AI message at index ${idx} edited.`);
+  };
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "edit-cancel-btn";
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.onclick = () => { bubble.innerHTML = originalHTML; };
+  btns.appendChild(saveBtn);
+  btns.appendChild(cancelBtn);
+  bubble.appendChild(btns);
+  ta.focus();
+}
+
+function startEdit(bubble) {
+  if (isProcessing) return;
+  const idx = parseInt(bubble.dataset.historyIndex);
+  const originalText = bubble.dataset.originalText;
+
+  // Replace bubble content with edit UI
+  bubble.innerHTML = "";
+  const ta = document.createElement("textarea");
+  ta.className = "edit-textarea";
+  ta.value = originalText;
+  ta.rows = 2;
+  bubble.appendChild(ta);
+
+  const btns = document.createElement("div");
+  btns.className = "edit-actions";
+  const saveBtn = document.createElement("button");
+  saveBtn.className = "edit-save-btn";
+  saveBtn.textContent = "Send";
+  saveBtn.onclick = () => {
+    const newText = ta.value.trim();
+    if (!newText || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    // Remove all bubbles from this index onward
+    removeMessagesFromIndex(idx);
+
+    // Send edit message
+    ws.send(JSON.stringify({ type: "edit", index: idx, text: newText, tts_enabled: ttsEnabled, rvc_enabled: rvcEnabled, image_gen_enabled: imageGenEnabled }));
+
+    // Add new user bubble
+    historyIndex = idx;
+    addUserBubble(newText);
+    isProcessing = true;
+    disableInput();
+    setStatus("thinking"); setStatusText("Přemýšlím...");
+    consoleLog("user", `Edit → ${newText.slice(0, 80)}`);
+  };
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "edit-cancel-btn";
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.onclick = () => {
+    // Restore original bubble
+    bubble.innerHTML = "";
+    const textSpan = document.createElement("span");
+    textSpan.className = "bubble-text-content";
+    textSpan.textContent = originalText;
+    bubble.appendChild(textSpan);
+    addBubbleActions(bubble, "user");
+  };
+  btns.appendChild(saveBtn);
+  btns.appendChild(cancelBtn);
+  bubble.appendChild(btns);
+  ta.focus();
+}
+
+function regenerateMessage() {
+  if (isProcessing || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+  // Remove last AI bubble from DOM
+  const chat = document.getElementById("chat");
+  const bubbles = chat.querySelectorAll(".bubble.ai, .bubble.user");
+  if (bubbles.length === 0) return;
+  const lastBubble = bubbles[bubbles.length - 1];
+  if (lastBubble.classList.contains("ai")) {
+    lastBubble.remove();
+    historyIndex--;
+  }
+
+  ws.send(JSON.stringify({ type: "regenerate", tts_enabled: ttsEnabled, rvc_enabled: rvcEnabled, image_gen_enabled: imageGenEnabled }));
+  isProcessing = true;
+  disableInput();
+  setStatus("thinking"); setStatusText("Regenerating...");
+  consoleLog("system", "Regenerating last response...");
+}
+
+function continueMessage() {
+  if (isProcessing || !ws || ws.readyState !== WebSocket.OPEN) return;
+  sendMessage("Continue your response exactly where you left off");
+}
+
+function removeMessagesFromIndex(idx) {
+  const chat = document.getElementById("chat");
+  const allBubbles = chat.querySelectorAll(".bubble[data-history-index]");
+  allBubbles.forEach(b => {
+    const bIdx = parseInt(b.dataset.historyIndex);
+    if (bIdx >= idx) b.remove();
+  });
+  // Also remove any image bubbles after the index
+  // (image bubbles may not have historyIndex, remove trailing ones)
+}
+
+const colorMap = { happy: "emotion-happy", sad: "emotion-sad", angry: "emotion-angry", surprised: "emotion-surprised", neutral: "emotion-neutral" };
+const emojiMap = { happy: "😊", sad: "😢", angry: "😠", surprised: "😲", neutral: "😐" };
+
+// ═══════════════════════════════════════════
+// MARKDOWN RENDERER
+// ═══════════════════════════════════════════
+function renderMarkdown(text) {
+  // Escape HTML
+  text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Code blocks (```lang\ncode```)
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (m, lang, code) => {
+    return `<pre class="md-codeblock"><code>${code.trim()}</code></pre>`;
+  });
+
+  // Inline code (`code`)
+  text = text.replace(/`([^`\n]+)`/g, '<code class="md-inline">$1</code>');
+
+  // Bold (**text**)
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // Italic (*text*)
+  text = text.replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>');
+
+  // Links [text](url)
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+  // Unordered lists (- item or * item at start of line)
+  text = text.replace(/^[\-\*]\s+(.+)$/gm, '<li>$1</li>');
+
+  // Ordered lists (1. item)
+  text = text.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
+
+  // Wrap consecutive <li> in <ul>
+  text = text.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+
+  // Headers
+  text = text.replace(/^### (.+)$/gm, '<h4>$1</h4>');
+  text = text.replace(/^## (.+)$/gm, '<h3>$1</h3>');
+  text = text.replace(/^# (.+)$/gm, '<h3>$1</h3>');
+
+  // Line breaks (but not inside pre blocks)
+  text = text.replace(/\n/g, '<br>');
+
+  // Clean up <br> inside <pre> blocks
+  text = text.replace(/<pre class="md-codeblock"><code>([\s\S]*?)<\/code><\/pre>/g, (m, code) => {
+    return `<pre class="md-codeblock"><code>${code.replace(/<br>/g, '\n')}</code></pre>`;
+  });
+
+  // Clean up <br> right before/after block elements
+  text = text.replace(/<br>(<\/?(?:pre|ul|ol|li|h[34]))/g, '$1');
+  text = text.replace(/(<\/(?:pre|ul|ol|li|h[34])>)<br>/g, '$1');
+
+  return text;
+}
+
+function formatAiText(text) {
+  let thinkHtml = "";
+  const thinkMatch = text.match(/<think>([\s\S]*?)<\/think>/i);
+  if (thinkMatch) {
+    const thinkContent = thinkMatch[1].trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    thinkHtml = `<details class="think-block">
+      <summary>🧠 Reasoning <span class="think-toggle-hint">(klikni)</span></summary>
+      <div class="think-content">${thinkContent}</div>
+    </details>`;
+    text = text.replace(/<think>[\s\S]*?<\/think>/i, "").trim();
+  }
+
+  const first = text.match(/\[(happy|sad|angry|surprised|neutral)\]/i);
+  let badge = "";
+  if (first) {
+    const em = first[1].toLowerCase();
+    badge = `<span class="emotion-badge ${colorMap[em]}">${emojiMap[em]} ${em}</span><br>`;
+  }
+  let clean = text.replace(/\[(happy|sad|angry|surprised|neutral)\]/gi, "").trim();
+  let rendered = renderMarkdown(clean);
+  return thinkHtml + badge + rendered;
+}
+
+function _showImagePlaceholder() {
+  // Remove any existing placeholder first
+  const old = document.getElementById("img-gen-placeholder");
+  if (old) old.remove();
+  const ph = document.createElement("div");
+  ph.id = "img-gen-placeholder";
+  ph.className = "bubble ai";
+  ph.style.cssText = "max-width:260px;padding:8px;";
+  ph.innerHTML = `<div class="img-gen-placeholder">
+    <div class="img-gen-shimmer"></div>
+    <div class="img-gen-dots"><span></span><span></span><span></span></div>
+    <div class="img-gen-icon">Generuji...</div>
+  </div>`;
+  document.getElementById("chat").appendChild(ph);
+  scrollBottom();
+}
+
+function addImageBubble(b64, prompt) {
+  // Replace placeholder if it exists, otherwise create new bubble
+  let d = document.getElementById("img-gen-placeholder");
+  if (d) {
+    d.removeAttribute("id");
+    d.classList.add("img-gen-reveal");
+    d.innerHTML = "";
+  } else {
+    d = document.createElement("div");
+    d.className = "bubble ai img-gen-reveal";
+  }
+  d.style.cssText = "max-width:260px;padding:8px";
+  const img = document.createElement("img");
+  img.src = `data:image/png;base64,${b64}`;
+  img.style.cssText = "width:100%;height:180px;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in";
+  img.title = "Klikni pro zobrazení v plné velikosti";
+  img.addEventListener("click", () => {
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:999;cursor:zoom-out";
+    const full = document.createElement("img");
+    full.src = img.src;
+    full.style.cssText = "max-width:90vw;max-height:90vh;border-radius:10px;object-fit:contain";
+    overlay.appendChild(full);
+    overlay.addEventListener("click", () => overlay.remove());
+    document.body.appendChild(overlay);
+  });
+  const caption = document.createElement("div");
+  caption.style.cssText = "font-size:10px;color:var(--text2);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+  caption.textContent = "🎨 " + prompt;
+  d.appendChild(img);
+  d.appendChild(caption);
+  if (!d.parentNode) document.getElementById("chat").appendChild(d);
+  scrollBottom();
+}
+
+let lastAiBubble = null;
+function addAiBubble(text) {
+  document.querySelectorAll(".bubble.ai .audio-btn").forEach(btn => { btn.style.display = "none"; });
+  const d = document.createElement("div");
+  d.className = "bubble ai";
+  d.innerHTML = formatAiText(text);
+  d.dataset.audioB64 = "";
+  d.dataset.historyIndex = historyIndex;
+  addBubbleActions(d, "ai");
+  document.getElementById("chat").appendChild(d);
+  lastAiBubble = d;
+  scrollBottom();
+}
+
+function attachAudioToLastBubble(b64) {
+  if (!lastAiBubble) return;
+  lastAiBubble.dataset.audioSegments = JSON.stringify([b64]);
+  // Update TTS action button label
+  lastAiBubble.querySelectorAll(".tts-action-btn").forEach(b => {
+    b.textContent = "🔊 Přehraj TTS";
+  });
+}
+
+function appendAudioToLastBubble(b64) {
+  if (!lastAiBubble) return;
+  try {
+    const segs = JSON.parse(lastAiBubble.dataset.audioSegments || "[]");
+    segs.push(b64);
+    lastAiBubble.dataset.audioSegments = JSON.stringify(segs);
+  } catch (e) { console.warn("appendAudio:", e); }
+}
+
+async function onTtsBubbleBtn(bubble, btn) {
+  // If audio already exists, replay it
+  const existingSegs = JSON.parse(bubble.dataset.audioSegments || "[]");
+  if (existingSegs.length > 0) {
+    stopAudio(btn);
+    audioQueue = [...existingSegs];
+    currentPlayingBtn = btn;
+    btn.classList.add("playing");
+    btn.textContent = "⏹ Zastavit";
+    _manualPlayBtn = btn;
+    maybePlayNextSegment();
+    return;
+  }
+
+  // Extract text from bubble (strip HTML, think blocks, actions, emotion badges)
+  const clone = bubble.cloneNode(true);
+  clone.querySelectorAll(".bubble-actions, .audio-btn, .think-block, .emotion-badge").forEach(el => el.remove());
+  const text = clone.textContent.trim();
+  if (!text) return;
+
+  btn.textContent = "⏳ Generuji...";
+  btn.disabled = true;
+
+  try {
+    const rvcCheck = document.getElementById("rvc-checkbox");
+    const res = await fetch("/tts_generate_single", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, rvc_enabled: rvcCheck?.checked ?? true }),
+    });
+    const data = await res.json();
+    if (data.ok && data.segments?.length > 0) {
+      // Store audio on the bubble
+      bubble.dataset.audioSegments = JSON.stringify(data.segments);
+      btn.textContent = "🔊 Přehraj TTS";
+      btn.disabled = false;
+      // Update all TTS buttons on this bubble
+      bubble.querySelectorAll(".tts-action-btn").forEach(b => {
+        b.textContent = "🔊 Přehraj TTS";
+      });
+      // Auto-play
+      audioQueue = [...data.segments];
+      currentPlayingBtn = btn;
+      btn.classList.add("playing");
+      btn.textContent = "⏹ Zastavit";
+      _manualPlayBtn = btn;
+      maybePlayNextSegment();
+      consoleLog("audio", `TTS vygenerováno: ${data.segments.length} segmentů`);
+    } else {
+      btn.textContent = "🔊 Vytvoř TTS";
+      btn.disabled = false;
+      addSystemMessage("⚠️ TTS generování selhalo: " + (data.error || "neznámá chyba"));
+    }
+  } catch (e) {
+    btn.textContent = "🔊 Vytvoř TTS";
+    btn.disabled = false;
+    addSystemMessage("⚠️ TTS chyba: " + e.message);
+  }
+}
+
+function addSystemMessage(t) {
+  const d = document.createElement("div");
+  d.className = "bubble system";
+  d.textContent = t;
+  document.getElementById("chat").appendChild(d);
+  scrollBottom();
+}
+function scrollBottom() { const c = document.getElementById("chat"); c.scrollTop = c.scrollHeight; }
+function disableInput() {
+  document.getElementById("send-btn").style.display = "none";
+  document.getElementById("stop-btn").style.display = "flex";
+  document.getElementById("text-input").disabled = true;
+}
+function enableInput() {
+  document.getElementById("send-btn").style.display = "flex";
+  document.getElementById("stop-btn").style.display = "none";
+  document.getElementById("text-input").disabled = false;
+}
+
+document.getElementById("stop-btn").addEventListener("click", () => {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "stop" }));
+  }
+});
+
+// ═══════════════════════════════════════════
+// IMAGE HANDLING
+// ═══════════════════════════════════════════
+let pendingImageB64 = null;
+let pendingImageMime = "image/jpeg";
+let isVisionModel = false;
+let isToolsModel = false;
+let isReasoningModel = false;
+
+async function checkVisionModel() {
+  try {
+    const res = await fetch("/is_vision");
+    const data = await res.json();
+    isVisionModel = data.vision;
+    isToolsModel = data.tools ?? false;
+    isReasoningModel = data.reasoning ?? false;
+    document.getElementById("vision-badge").style.display = isVisionModel ? "inline-flex" : "none";
+    document.getElementById("file-btn").style.display = isVisionModel ? "flex" : "none";
+    document.getElementById("camera-btn").style.display = isVisionModel ? "flex" : "none";
+    // Streaming toggle: only visible for tools models
+    document.getElementById("streaming-toggle-section").style.display = isToolsModel ? "block" : "none";
+    // Reasoning toggle: only visible for reasoning-capable models
+    document.getElementById("reasoning-toggle-section").style.display = isReasoningModel ? "block" : "none";
+    // Update model name in topbar
+    if (data.model) {
+      const short = getShortModelName(data.model);
+      document.getElementById("topbar-model-name").innerHTML = `<span class="model-dot"></span><span>${short}</span>`;
+      document.getElementById("model-name-footer").textContent = short;
+    }
+  } catch (e) {}
+}
+
+async function onStreamingToggleChange(enabled) {
+  try {
+    await fetch(`/force_streaming/${enabled}`, { method: "POST" });
+    consoleLog("model", `Streaming mode: ${enabled ? "zapnuto (tools vypnuty)" : "vypnuto (MCP tools aktivní)"}`);
+  } catch (e) {}
+}
+
+async function loadStreamingToggle() {
+  try {
+    const res = await fetch("/force_streaming");
+    const data = await res.json();
+    document.getElementById("streaming-toggle").checked = data.enabled;
+  } catch (e) {}
+}
+
+async function onReasoningToggleChange(enabled) {
+  try {
+    await fetch(`/reasoning/${enabled}`, { method: "POST" });
+    document.getElementById("reasoning-toggle-warn").style.display = enabled ? "none" : "inline";
+    consoleLog("model", `Reasoning: ${enabled ? "zapnuto" : "vypnuto (jinja_config enable_thinking: false)"}`);
+  } catch (e) {}
+}
+
+async function loadReasoningToggle() {
+  try {
+    const res = await fetch("/reasoning");
+    const data = await res.json();
+    document.getElementById("reasoning-toggle").checked = data.enabled;
+    document.getElementById("reasoning-toggle-warn").style.display = data.enabled ? "none" : "inline";
+  } catch (e) {}
+}
+
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  if (!isVisionModel) { addSystemMessage("⚠️ Aktuální model nepodporuje obrázky."); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    const comma = dataUrl.indexOf(",");
+    pendingImageB64 = dataUrl.slice(comma + 1);
+    pendingImageMime = file.type;
+    document.getElementById("image-preview").src = dataUrl;
+    document.getElementById("image-preview-wrap").style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  pendingImageB64 = null;
+  document.getElementById("image-preview-wrap").style.display = "none";
+  document.getElementById("image-preview").src = "";
+}
+
+// ─── File picker button ──────────────────────────────────────────────────────
+document.getElementById("file-btn").addEventListener("click", () => {
+  document.getElementById("file-input").value = "";
+  document.getElementById("file-input").click();
+});
+document.getElementById("file-input").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (file) handleImageFile(file);
+});
+
+// ─── Camera button ───────────────────────────────────────────────────────────
+// Cycles between rear camera (default) and front camera (selfie) on each long-press/right-click.
+// Single click opens whichever camera is currently selected.
+let cameraFacingFront = false;
+
+function updateCameraInput() {
+  const input = document.getElementById("camera-input");
+  // Re-create the capture attribute to force browser to re-evaluate
+  input.removeAttribute("capture");
+  input.setAttribute("capture", cameraFacingFront ? "user" : "environment");
+}
+
+document.getElementById("camera-btn").addEventListener("click", () => {
+  updateCameraInput();
+  document.getElementById("camera-input").value = "";  // allow re-selecting same file
+  document.getElementById("camera-input").click();
+});
+
+// Right-click or long-press toggles selfie ↔ rear
+document.getElementById("camera-btn").addEventListener("contextmenu", e => {
+  e.preventDefault();
+  cameraFacingFront = !cameraFacingFront;
+  const btn = document.getElementById("camera-btn");
+  btn.textContent = cameraFacingFront ? "🤳" : "📷";
+  btn.classList.toggle("selfie", cameraFacingFront);
+  btn.title = cameraFacingFront
+    ? "Selfie kamera aktivní — pravý klik = přepnout na zadní"
+    : "Zadní kamera aktivní — pravý klik = přepnout na selfie";
+});
+
+document.getElementById("camera-input").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (file) handleImageFile(file);
+});
+
+// ═══════════════════════════════════════════
+// AVATAR MODE
+// ═══════════════════════════════════════════
+let avatarModeActive = false;
+let _avatarStream = null;
+
+async function toggleAvatarMode(enable) {
+  avatarModeActive = (enable !== undefined) ? enable : !avatarModeActive;
+
+  if (avatarModeActive) {
+    // Try camera — optional, avatar mode works without it
+    await _initAvatarCamera();
+    try {
+      await fetch('/avatar/idle/true', { method: 'POST' });
+      consoleLog('avatar', 'Idle animace spuštěna');
+    } catch (e) {
+      consoleLog('avatar', 'Idle animace selhala: ' + e.message);
+    }
+    document.body.classList.add('avatar-mode');
+    document.getElementById('avatar-toggle-btn').style.display = 'none';
+    scrollBottom();
+    consoleLog('avatar', 'Avatar mód aktivován');
+  } else {
+    // Stop idle animation
+    try {
+      await fetch('/avatar/idle/false', { method: 'POST' });
+      consoleLog('avatar', 'Idle animace zastavena');
+    } catch (e) { /* ignore */ }
+    document.body.classList.remove('avatar-mode');
+    document.getElementById('avatar-toggle-btn').style.display = '';
+    const vid = document.getElementById('avatar-video');
+    vid.srcObject = null;
+    if (_avatarStream) {
+      _avatarStream.getTracks().forEach(t => t.stop());
+      _avatarStream = null;
+    }
+    consoleLog('avatar', 'Avatar mód deaktivován');
+  }
+}
+
+async function _initAvatarCamera() {
+  try {
+    const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+    tempStream.getTracks().forEach(t => t.stop());
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === 'videoinput');
+    const vsf = cams.find(d => /vseeface|vseef|unitycapture/i.test(d.label));
+
+    if (!vsf) {
+      const names = cams.map(d => d.label || d.deviceId.slice(0,12)).join(', ');
+      consoleLog('avatar', `Virtuální kamera nenalezena (${names || 'žádné kamery'}) — běžím bez videa`);
+      return false;
+    }
+
+    _avatarStream = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: vsf.deviceId } }
+    });
+    document.getElementById('avatar-video').srcObject = _avatarStream;
+    consoleLog('avatar', `Virtuální kamera: ${vsf.label}`);
+    return true;
+  } catch (e) {
+    consoleLog('avatar', `Kamera nedostupná: ${e.message} — běžím bez videa`);
+    return false;
+  }
+}
+
+document.addEventListener("paste", e => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith("image/")) { handleImageFile(item.getAsFile()); break; }
+  }
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  const file = e.dataTransfer?.files[0];
+  if (file) handleImageFile(file);
+});
+
+// ═══════════════════════════════════════════
+// TTS & IMAGE GEN TOGGLES
+// ═══════════════════════════════════════════
+let ttsEnabled = true;
+let rvcEnabled = true;
+let imageGenEnabled = true;
+
+function onTtsToggle(checked) {
+  ttsEnabled = checked;
+  addSystemMessage(checked ? "🔊 TTS zapnuto." : "🔇 TTS vypnuto — odpovědi budou rychlejší.");
+  consoleLog("system", checked ? "TTS zapnuto" : "TTS vypnuto");
+}
+
+let rvcActiveVoice = "";
+
+function onRvcToggle(checked) {
+  rvcEnabled = checked;
+  const name = rvcActiveVoice || "RVC";
+  addSystemMessage(checked ? `🎤 RVC Voice zapnuto — hlas ${name}.` : "⚡ RVC vypnuto — rychlejší TTS bez voice conversion.");
+  consoleLog("system", checked ? `RVC zapnuto (${name})` : "RVC vypnuto");
+}
+
+async function loadRvcVoices() {
+  try {
+    const res = await fetch("/rvc_voices");
+    const voices = await res.json();
+    const sel = document.getElementById("rvc-voice-select");
+    sel.innerHTML = "";
+    voices.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = v.name;
+      if (v.active) { opt.selected = true; rvcActiveVoice = v.name; }
+      sel.appendChild(opt);
+    });
+  } catch (e) {
+    console.warn("RVC voices load failed:", e);
+  }
+}
+
+async function onRvcVoiceChange(voiceId) {
+  if (!voiceId) return;
+  const status = document.getElementById("rvc-voice-status");
+  status.textContent = "přepínám...";
+  try {
+    const res = await fetch(`/set_rvc_voice/${encodeURIComponent(voiceId)}`, { method: "POST" });
+    const data = await res.json();
+    if (data.ok) {
+      rvcActiveVoice = data.name;
+      status.textContent = "";
+      addSystemMessage(`🎤 RVC hlas přepnut na: ${data.name}`);
+      consoleLog("audio", `RVC voice → ${data.name}`);
+    } else {
+      status.textContent = "chyba";
+      addSystemMessage(`⚠️ Chyba přepnutí hlasu: ${data.error}`);
+    }
+  } catch (e) {
+    status.textContent = "chyba";
+    addSystemMessage(`⚠️ Chyba: ${e.message}`);
+  }
+}
+
+function onImageGenToggle(checked) {
+  imageGenEnabled = checked;
+  addSystemMessage(checked ? "🎨 Generování obrázků zapnuto." : "🚫 Generování obrázků vypnuto.");
+  consoleLog("system", checked ? "ImageGen zapnuto" : "ImageGen vypnuto");
+}
+
+// TTS Speed Slider
+let ttsSpeedTimeout = null;
+function onTtsSpeedChange(value) {
+  const v = parseFloat(value).toFixed(2);
+  document.getElementById("tts-speed-value").textContent = parseFloat(v).toFixed(1) + "×";
+  // Debounce — only send to server after user stops dragging for 300ms
+  clearTimeout(ttsSpeedTimeout);
+  ttsSpeedTimeout = setTimeout(async () => {
+    try {
+      await fetch("/tts_speed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speed: parseFloat(v) }),
+      });
+      consoleLog("audio", `TTS rychlost: ${v}×`);
+    } catch (e) {
+      console.warn("TTS speed update failed:", e);
+    }
+  }, 300);
+}
+
+async function loadTtsSpeed() {
+  try {
+    const res = await fetch("/tts_speed");
+    const data = await res.json();
+    const slider = document.getElementById("tts-speed-slider");
+    if (slider && data.speed) {
+      slider.value = data.speed;
+      document.getElementById("tts-speed-value").textContent = parseFloat(data.speed).toFixed(1) + "×";
+    }
+  } catch (e) {}
+}
+
+// ═══════════════════════════════════════════
+// LIP SYNC OUTPUT DEVICE
+// ═══════════════════════════════════════════
+let lipSyncDeviceId = "";
+let _lipSyncAudio = null;  // hidden Audio element for cable output
+
+async function populateLipSyncDevices() {
+  const sel = document.getElementById("lipsync-device-select");
+  if (!sel) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const outputs = devices.filter(d => d.kind === "audiooutput" && d.deviceId);
+    // Clear all except first "Vypnuto" option
+    while (sel.options.length > 1) sel.remove(1);
+    for (const d of outputs) {
+      const opt = document.createElement("option");
+      opt.value = d.deviceId;
+      opt.textContent = d.label || d.deviceId.slice(0, 20);
+      sel.appendChild(opt);
+    }
+    // Restore saved selection
+    const saved = localStorage.getItem("aneko_lipsync_device");
+    if (saved) {
+      sel.value = saved;
+      lipSyncDeviceId = saved;
+    }
+  } catch (e) {
+    consoleLog("audio", "Lip sync device enumeration failed: " + e.message);
+  }
+}
+
+function onLipSyncDeviceChange(deviceId) {
+  lipSyncDeviceId = deviceId;
+  if (deviceId) {
+    localStorage.setItem("aneko_lipsync_device", deviceId);
+    consoleLog("audio", "Lip sync výstup: " + (document.getElementById("lipsync-device-select").selectedOptions[0]?.textContent || deviceId));
+  } else {
+    localStorage.removeItem("aneko_lipsync_device");
+    consoleLog("audio", "Lip sync výstup: vypnuto");
+  }
+}
+
+function _sendToLipSync(b64) {
+  if (!lipSyncDeviceId) return;
+  try {
+    // Create a blob URL from base64 audio and play it on the cable device
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+
+    if (_lipSyncAudio) {
+      _lipSyncAudio.pause();
+      _lipSyncAudio = null;
+    }
+    const audio = new Audio(url);
+    audio.volume = 1.0;
+    if (audio.setSinkId) {
+      audio.setSinkId(lipSyncDeviceId).then(() => {
+        audio.play();
+      }).catch(e => {
+        consoleLog("audio", "Lip sync setSinkId error: " + e.message);
+      });
+    }
+    audio.onended = () => URL.revokeObjectURL(url);
+    _lipSyncAudio = audio;
+  } catch (e) {
+    consoleLog("audio", "Lip sync send error: " + e.message);
+  }
+}
+
+// RVC Voice Preview
+async function previewRvcVoice() {
+  const sel = document.getElementById("rvc-voice-select");
+  const voiceId = sel.value;
+  if (!voiceId) return;
+
+  const btn = document.getElementById("rvc-preview-btn");
+  const originalText = btn.innerHTML;
+  btn.innerHTML = "⏳ Loading...";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`/rvc_preview/${encodeURIComponent(voiceId)}`, { method: "POST" });
+    const data = await res.json();
+    if (data.ok && data.audio) {
+      // Play the preview audio
+      const ctx = getCtx();
+      if (ctx.state === "suspended") await ctx.resume();
+      const bin = atob(data.audio);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const buf = await ctx.decodeAudioData(bytes.buffer);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      btn.innerHTML = "🔊 Playing...";
+      src.onended = () => { btn.innerHTML = originalText; btn.disabled = false; };
+      src.start();
+      consoleLog("audio", `RVC preview: ${voiceId}`);
+      return;  // Don't restore button text — onended does it
+    } else {
+      addSystemMessage("⚠️ Preview selhalo: " + (data.error || "Neznámá chyba"));
+    }
+  } catch (e) {
+    addSystemMessage("⚠️ Preview chyba: " + e.message);
+  }
+  btn.innerHTML = originalText;
+  btn.disabled = false;
+}
+
+// ═══════════════════════════════════════════
+// SEND
+// ═══════════════════════════════════════════
+function sendMessage(text) {
+  if (!text || !ws || ws.readyState !== WebSocket.OPEN || isProcessing) return;
+  isProcessing = true; disableInput();
+  audioQueue = []; audioPlaying = false;
+
+  if (pendingImageB64) {
+    const d = document.createElement("div"); d.className = "bubble user";
+    d.dataset.historyIndex = historyIndex;
+    d.dataset.originalText = text;
+    const img = document.createElement("img");
+    img.src = `data:${pendingImageMime};base64,${pendingImageB64}`;
+    img.style.cssText = "max-width:150px;max-height:120px;border-radius:8px;display:block;margin-bottom:4px;object-fit:cover";
+    d.appendChild(img);
+    const textSpan = document.createElement("span");
+    textSpan.className = "bubble-text-content";
+    textSpan.textContent = text;
+    d.appendChild(textSpan);
+    addBubbleActions(d, "user");
+    document.getElementById("chat").appendChild(d); scrollBottom();
+    historyIndex++;
+  } else {
+    addUserBubble(text);
+  }
+
+  const payload = { type: "text", text, tts_enabled: ttsEnabled, rvc_enabled: rvcEnabled, image_gen_enabled: imageGenEnabled };
+  if (pendingImageB64) { payload.image_b64 = pendingImageB64; payload.image_mime = pendingImageMime; }
+  ws.send(JSON.stringify(payload));
+  removeImage();
+  setStatus("thinking"); setStatusText("Přemýšlím...");
+  consoleLog("user", `Zpráva odeslána: ${text.slice(0, 80)}${text.length > 80 ? "…" : ""}`);
+  if (payload.image_b64) consoleLog("user", "Přiložen obrázek (" + pendingImageMime + ").");
+}
+
+const textInput = document.getElementById("text-input");
+document.getElementById("send-btn").addEventListener("click", () => {
+  const t = textInput.value.trim();
+  if (t) { sendMessage(t); textInput.value = ""; textInput.style.height = "auto"; }
+});
+textInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("send-btn").click(); }
+});
+textInput.addEventListener("input", () => {
+  textInput.style.height = "auto";
+  textInput.style.height = Math.min(textInput.scrollHeight, 120) + "px";
+});
+
+// ═══════════════════════════════════════════
+// MICROPHONE — RTSTT přes stt_worker.py (VAD + Whisper)
+// ═══════════════════════════════════════════
+let audioContext = null, sttWs = null, sttProcessor = null, sttStream = null;
+let isRecording = false;
+const micBtn = document.getElementById("mic-btn");
+
+function setupMic() { }
+
+micBtn.addEventListener("click", async () => {
+  if (isRecording) {
+    // Pošli stop — worker dokončí transkript, pak se WS zavře
+    stopMic(true);
+    return;
+  }
+
+  try {
+    sttStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    addSystemMessage("⚠️ Přístup k mikrofonu zamítnut: " + e.message);
+    return;
+  }
+
+  // AudioContext MUSÍ vzniknout přímo z user gesture
+  try {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    if (audioContext.state === "suspended") await audioContext.resume();
+  } catch (e) {
+    addSystemMessage("⚠️ AudioContext selhal: " + e.message);
+    sttStream.getTracks().forEach(t => t.stop()); sttStream = null;
+    return;
+  }
+
+  const sttUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/stt";
+  sttWs = new WebSocket(sttUrl);
+
+  sttWs.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    consoleLog("audio", "STT: " + JSON.stringify(msg));
+    if (msg.type === "ready") {
+      startPCMStream();
+      isRecording = true;
+      micBtn.classList.add("recording");
+      micBtn.textContent = "⏹";
+      addSystemMessage("🎤 Poslouchám… (VAD aktivní)");
+    } else if (msg.type === "transcript" && msg.text) {
+      // Transkript přišel automaticky díky VAD — pošli zprávu
+      sendMessage(msg.text);
+      // Pokud stále nahráváme, pokračujeme (RTSTT může dát více vět)
+    } else if (msg.type === "error") {
+      addSystemMessage("⚠️ STT: " + msg.text);
+      stopMic(false);
+    }
+  };
+
+  sttWs.onopen  = () => consoleLog("audio", "STT WS otevřen.");
+  sttWs.onerror = ()  => { addSystemMessage("⚠️ STT WebSocket chyba."); stopMic(false); };
+  sttWs.onclose = ()  => { consoleLog("audio", "STT WS zavřen."); if (isRecording) stopMic(false); };
+});
+
+function startPCMStream() {
+  const source = audioContext.createMediaStreamSource(sttStream);
+  let n = 0;
+  sttProcessor = audioContext.createScriptProcessor(2048, 1, 1);
+  sttProcessor.onaudioprocess = e => {
+    if (!sttWs || sttWs.readyState !== WebSocket.OPEN) return;
+    const f32 = e.inputBuffer.getChannelData(0);
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) {
+      const s = Math.max(-1, Math.min(1, f32[i]));
+      i16[i] = s < 0 ? s * 32768 : s * 32767;
+    }
+    sttWs.send(i16.buffer);
+    n++;
+    if (n <= 3 || n % 100 === 0) consoleLog("audio", `PCM chunk #${n}`);
+  };
+  source.connect(sttProcessor);
+  sttProcessor.connect(audioContext.destination);
+  consoleLog("audio", "PCM stream spuštěn.");
+}
+
+function stopMic(sendStop) {
+  isRecording = false;
+  micBtn.classList.remove("recording");
+  micBtn.textContent = "🎤";
+  if (sttProcessor) { try { sttProcessor.disconnect(); } catch(e){} sttProcessor = null; }
+  if (audioContext)  { try { audioContext.close();      } catch(e){} audioContext  = null; }
+  if (sttStream)     { sttStream.getTracks().forEach(t => t.stop()); sttStream = null; }
+  if (sttWs) {
+    if (sendStop && sttWs.readyState === WebSocket.OPEN) {
+      // Pošli stop ale NEzavírej WS — server ho zavře až přijde transkript
+      try { sttWs.send(JSON.stringify({ type: "stop" })); } catch(e){}
+      // Fallback — zavři WS po 16s pokud transkript nepřijde
+      setTimeout(() => { try { sttWs && sttWs.close(); } catch(e){} sttWs = null; }, 16000);
+    } else {
+      try { sttWs.close(); } catch(e){}
+      sttWs = null;
+    }
+  }
+  consoleLog("audio", "Mikrofon zastaven, čekám na transkript…");
+}
+
+// ═══════════════════════════════════════════
+// CHAT HISTORY (sidebar)
+// ═══════════════════════════════════════════
+function setActiveChatName(name) {
+  const el = document.getElementById("active-chat-name");
+  if (el) el.textContent = name || "—";
+}
+
+async function loadChatListSidebar() {
+  try {
+    const res = await fetch("/chats");
+    const chats = await res.json();
+    const container = document.getElementById("sidebar-chat-list");
+    if (chats.length === 0) {
+      container.innerHTML = '<div style="color:var(--text3);font-size:11px;padding:8px;font-style:italic">Žádné chaty</div>';
+      return;
+    }
+    container.innerHTML = "";
+    chats.forEach(c => {
+      const div = document.createElement("div");
+      div.className = "chat-item";
+      div.onclick = () => openChat(c.id);
+      div.innerHTML = `
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="chat-item-text">${c.title || 'Chat'}</span>
+        <button class="chat-item-delete" title="Smazat chat" onclick="event.stopPropagation(); deleteChat('${c.id.replace(/'/g, "\\'")}')">✕</button>
+      `;
+      container.appendChild(div);
+    });
+  } catch (e) {}
+}
+
+// Alias for sidebar button
+function loadChatList() { loadChatListSidebar(); }
+
+async function openChat(chatId) {
+  try {
+    const res = await fetch(`/chats/load/${encodeURIComponent(chatId)}`, { method: "POST" });
+    const data = await res.json();
+    if (!data.ok) { addSystemMessage("Chyba načtení chatu."); return; }
+
+    document.getElementById("chat").innerHTML = "";
+    updateTokens(0, data.total_tokens);
+    historyIndex = 0;
+
+    const imgMap = {};
+    (data.images || []).forEach(img => {
+      if (!imgMap[img.msg_index]) imgMap[img.msg_index] = [];
+      imgMap[img.msg_index].push(img);
+    });
+
+    data.messages.forEach((m, idx) => {
+      if (m.role === "user") {
+        const text = Array.isArray(m.content)
+          ? (m.content.find(c => c.type === "text")?.text || "")
+          : m.content;
+        addUserBubble(text);
+      } else if (m.role === "assistant") {
+        addAiBubble(m.content);
+        historyIndex++;  // addAiBubble doesn't auto-increment for loaded chats
+      }
+      if (imgMap[idx]) {
+        imgMap[idx].forEach(img => addImageBubble(img.data, img.prompt));
+      }
+    });
+
+    setActiveChatName(data.title || chatId);
+    addSystemMessage("✅ Chat načten.");
+    consoleLog("system", `Chat načten: ${chatId} (${data.messages?.length || 0} zpráv, ${data.total_tokens} tokenů).`);
+    // Close sidebar on mobile
+    if (window.innerWidth <= 768) {
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      document.getElementById("mobile-overlay").classList.remove("visible");
+    }
+  } catch (e) {
+    addSystemMessage("Chyba: " + e.message);
+  }
+}
+
+async function deleteChat(chatId) {
+  if (!confirm("Smazat tento chat?")) return;
+  try {
+    await fetch(`/chats/${encodeURIComponent(chatId)}`, { method: "DELETE" });
+    loadChatListSidebar();
+  } catch (e) {
+    addSystemMessage("Chyba smazání: " + e.message);
+  }
+}
+
+async function newChat() {
+  // Dialog: zcela nová nebo ponechat kontext?
+  const fresh = await _showNewChatDialog();
+  if (fresh === null) return; // uživatel zrušil
+  try {
+    const r = await fetch("/chats/new", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ fresh }),
+    });
+    const data = await r.json();
+    document.getElementById("chat").innerHTML = "";
+    updateTokens(0, 0);
+    historyIndex = 0;
+    setActiveChatName("—");
+    if (!fresh && data.has_context) {
+      addSystemMessage("✨ Nový chat zahájen — kontext z minulé konverzace ponechán.");
+    } else {
+      addSystemMessage("✨ Nový chat zahájen.");
+    }
+    consoleLog("system", "Nový chat zahájen.");
+    loadChatListSidebar();
+  } catch (e) {
+    addSystemMessage("Chyba: " + e.message);
+  }
+}
+
+function _showNewChatDialog() {
+  return new Promise(resolve => {
+    // Overlay
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;";
+    // Dialog box
+    const box = document.createElement("div");
+    box.style.cssText = "background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px 28px;max-width:400px;width:90%;text-align:center;font-family:inherit;color:var(--text);";
+    box.innerHTML = `
+      <div style="font-size:15px;margin-bottom:18px;line-height:1.5;">
+        Chceš zcela novou konverzaci, nebo ponechat některé údaje z&nbsp;minulé?
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="_ncd-fresh" style="padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-family:inherit;font-size:13px;">Zcela nová</button>
+        <button id="_ncd-keep" style="padding:8px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-family:inherit;font-size:13px;">Ponechat kontext</button>
+      </div>
+    `;
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    // Handlers
+    const close = (val) => { document.body.removeChild(overlay); resolve(val); };
+    box.querySelector("#_ncd-fresh").onclick = () => close(true);
+    box.querySelector("#_ncd-keep").onclick = () => close(false);
+    overlay.onclick = (e) => { if (e.target === overlay) close(null); };
+  });
+}
+
+// ═══════════════════════════════════════════
+// CLEAR CONVERSATION
+// ═══════════════════════════════════════════
+async function clearConversation() {
+  if (!confirm("Vymazat celou konverzaci?")) return;
+  try {
+    await fetch("/clear_conversation", { method: "POST" });
+    document.getElementById("chat").innerHTML = "";
+    updateTokens(0, 0);
+    historyIndex = 0;
+    addSystemMessage("✅ Konverzace vymazána.");
+    consoleLog("system", "Konverzace vymazána.");
+  } catch (e) {
+    addSystemMessage("Chyba: " + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════
+// RESTART BACKEND
+// ═══════════════════════════════════════════
+async function restartBackend() {
+  if (!confirm("Restartovat server?")) return;
+  try {
+    await fetch("/restart", { method: "POST" });
+    addSystemMessage("🔄 Server se restartuje...");
+    consoleLog("warn", "Restart backendu zahájen.");
+  } catch (e) {
+    addSystemMessage("🔄 Server se restartuje...");
+    consoleLog("warn", "Restart backendu zahájen (spojení ztraceno).");
+  }
+}
+
+// ═══════════════════════════════════════════
+// MODEL MANAGEMENT (in menu)
+// ═══════════════════════════════════════════
+const RECOMMENDED_IDS = [
+  "huihui-ai_huihui-gemma-3n-e4b-it-abliterated",
+  "crow-9b-opus-4.6-distill-heretic_qwen3.5",
+];
+
+// Tools modely s MCP podporou
+const TOOLS_IDS = [
+  "jan-v1-4b",
+  "jan-v3-4b-base-instruct",
+  "qwen3.5-9b-claude-4.6-opus-reasoning-distilled",
+  "qwen3.5-35b-a3b",
+  "gemma-4-e4b-uncensored-hauhaucs-aggressive",
+];
+
+// Modely se zobrazeným varováním (vysoká necenzura) — řadí se do Ostatní
+const UNCENSORED_IDS = [
+  "qwen3.5-9b-uncensored-hauhaucs-aggressive",
+];
+const UNCENSORED_WARNING = "Velmi necenzurovaný model — používej opatrně";
+
+async function loadModelsMenu() {
+  try {
+    const res = await fetch("/models");
+    const models = await res.json();
+    const containerRec   = document.getElementById("menu-model-list-rec");
+    const containerTools = document.getElementById("menu-model-list-tools");
+    const containerOther = document.getElementById("menu-model-list-other");
+    containerRec.innerHTML = "";
+    containerTools.innerHTML = "";
+    containerOther.innerHTML = "";
+
+    // Přidej varování pro necenzurované modely
+    models.forEach(m => {
+      if (UNCENSORED_IDS.includes(m.id) && !m.warning) m.warning = UNCENSORED_WARNING;
+    });
+
+    const allIds = models.map(m => m.id);
+    const recModels   = RECOMMENDED_IDS.map(id => models.find(m => m.id === id)).filter(Boolean);
+    const toolsModels = TOOLS_IDS.map(id => models.find(m => m.id === id)).filter(Boolean);
+    const skipIds     = new Set([...RECOMMENDED_IDS, ...TOOLS_IDS]);
+    const otherModels = models.filter(m => !skipIds.has(m.id));
+
+    // Nastav limit podle aktuálně aktivního modelu
+    const activeModel = models.find(m => m.active);
+    if (activeModel) applyTokenLimit(activeModel.id);
+
+    if (recModels.length > 0) {
+      recModels.forEach(m => containerRec.appendChild(buildModelItem(m)));
+    } else {
+      containerRec.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px;font-style:italic">Žádné doporučené</div>';
+    }
+    if (toolsModels.length > 0) {
+      toolsModels.forEach(m => containerTools.appendChild(buildModelItem(m)));
+    } else {
+      containerTools.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px;font-style:italic">—</div>';
+    }
+    if (otherModels.length > 0) {
+      otherModels.forEach(m => containerOther.appendChild(buildModelItem(m)));
+    } else {
+      containerOther.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px;font-style:italic">—</div>';
+    }
+  } catch (e) {
+    document.getElementById("menu-model-list-rec").innerHTML = '<div style="color:var(--danger);font-size:12px;padding:8px">Chyba načítání</div>';
+    document.getElementById("menu-model-list-tools").innerHTML = '';
+    document.getElementById("menu-model-list-other").innerHTML = '';;
+  }
+}
+
+function buildModelItem(m) {
+  const btn = document.createElement("button");
+  btn.className = "model-item" + (m.active ? " active-model" : "");
+  const typeBadge = m.type === "Reasoning"
+    ? '<span class="model-badge reasoning">Reasoning</span>'
+    : '<span class="model-badge chat">Chat</span>';
+  const activeDot = m.active ? '<div class="model-active-dot"></div>' : '';
+  const warnHtml = m.warning ? `<div style="font-size:9px;color:var(--warning);margin-top:1px">⚠️ ${m.warning}</div>` : '';
+  btn.innerHTML = `
+    <div class="model-info">
+      <div class="model-name">${m.name}</div>
+      <div class="model-meta">${m.size} · ${m.id}</div>
+      ${warnHtml}
+    </div>
+    ${typeBadge}
+    ${activeDot}
+  `;
+  if (!m.active) {
+    btn.onclick = () => selectModel(m.id);
+  }
+  return btn;
+}
+
+async function selectModel(id) {
+  const topbar = document.getElementById("topbar-model-name");
+  const short = getShortModelName(id);
+  // Show spinner immediately
+  topbar.innerHTML = `<span class="model-spinner"></span><span>${short}</span>`;
+  document.getElementById("model-name-footer").textContent = `${short}...`;
+  try {
+    const res = await fetch(`/set_model/${encodeURIComponent(id)}`, { method: "POST" });
+    const data = await res.json();
+    if (data.ok) {
+      topbar.innerHTML = `<span class="model-dot"></span><span>${short}</span>`;
+      document.getElementById("model-name-footer").textContent = short;
+      addSystemMessage(`✅ Model změněn na: ${short}`);
+      consoleLog("model", `Model změněn na: ${short} (${id})`);
+      loadModelsMenu();
+      checkVisionModel();
+      applyTokenLimit(id);
+    }
+  } catch (e) {
+    topbar.innerHTML = `<span class="model-dot" style="background:var(--danger)"></span><span>${short}</span>`;
+    addSystemMessage("Chyba změny modelu: " + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════
+// DOCS OVERLAY
+// ═══════════════════════════════════════════
+function openDocs() { document.getElementById("docs-overlay").classList.add("open"); }
+function closeDocs() { document.getElementById("docs-overlay").classList.remove("open"); }
+function closeDocsOutside(e) { if (e.target === document.getElementById("docs-overlay")) closeDocs(); }
+
+// ═══════════════════════════════════════════
+// CONSOLE (activity log)
+// ═══════════════════════════════════════════
+const _consoleLogs = [];
+const _consoleMaxEntries = 500;
+
+function consoleLog(tag, message) {
+  const now = new Date();
+  const time = now.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  _consoleLogs.push({ time, tag, message });
+  if (_consoleLogs.length > _consoleMaxEntries) _consoleLogs.shift();
+
+  const container = document.getElementById("console-log");
+  if (!container) return;
+
+  const entry = document.createElement("div");
+  entry.className = "console-entry";
+  entry.innerHTML = `<span class="console-time">${time}</span><span class="console-tag ${tag}">${tag}</span><span class="console-msg">${escHtml(message)}</span>`;
+  container.appendChild(entry);
+
+  // Auto-scroll if near bottom
+  if (container.scrollHeight - container.scrollTop - container.clientHeight < 80) {
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
+function escHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function clearConsoleLog() {
+  _consoleLogs.length = 0;
+  const c = document.getElementById("console-log");
+  if (c) c.innerHTML = '';
+  consoleLog("system", "Konzole vymazána.");
+}
+
+function openConsole() {
+  document.getElementById("console-overlay").classList.add("open");
+  // Rebuild from log history
+  const container = document.getElementById("console-log");
+  container.innerHTML = "";
+  _consoleLogs.forEach(l => {
+    const entry = document.createElement("div");
+    entry.className = "console-entry";
+    entry.innerHTML = `<span class="console-time">${l.time}</span><span class="console-tag ${l.tag}">${l.tag}</span><span class="console-msg">${escHtml(l.message)}</span>`;
+    container.appendChild(entry);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+function closeConsole() { document.getElementById("console-overlay").classList.remove("open"); }
+function closeConsoleOutside(e) { if (e.target === document.getElementById("console-overlay")) closeConsole(); }
+
+// ═══════════════════════════════════════════
+// SYSTEM PROMPT EDITOR
+// ═══════════════════════════════════════════
+async function loadSystemPrompt() {
+  try {
+    const res = await fetch("/system_prompt");
+    const data = await res.json();
+    document.getElementById("system-prompt-editor").value = data.prompt || "";
+  } catch (e) {
+    console.warn("Failed to load system prompt:", e);
+  }
+}
+
+async function saveSystemPrompt() {
+  const prompt = document.getElementById("system-prompt-editor").value;
+  try {
+    const res = await fetch("/system_prompt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const msg = document.getElementById("prompt-saved-msg");
+      msg.classList.add("visible");
+      setTimeout(() => msg.classList.remove("visible"), 2000);
+      consoleLog("system", `System prompt uložen (${prompt.length} znaků)`);
+    }
+  } catch (e) {
+    addSystemMessage("Chyba ukládání system promptu: " + e.message);
+  }
+}
+
+// ═══════════════════════════════════════════
+// USER SYSTEM
+// ═══════════════════════════════════════════
+let currentUser = null;  // { username, display_name, role, ... }
+
+async function loadUserLogin() {
+  // Check if there's already an active user on the server
+  try {
+    const res = await fetch("/active_user");
+    const data = await res.json();
+    if (data.ok && data.user) {
+      currentUser = data.user;
+      showUserLoggedIn();
+      return;
+    }
+  } catch (e) {}
+
+  // Show login overlay
+  showUserLoginOverlay();
+}
+
+async function showUserLoginOverlay() {
+  const overlay = document.getElementById("user-login-overlay");
+  overlay.classList.remove("hidden");
+  await refreshUserList();
+}
+
+async function refreshUserList() {
+  try {
+    const res = await fetch("/users");
+    const users = await res.json();
+    const container = document.getElementById("user-list");
+
+    if (users.length === 0) {
+      container.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:12px;text-align:center;font-style:italic">Zatím žádní uživatelé — vytvořte prvního!</div>';
+      return;
+    }
+
+    container.innerHTML = "";
+    users.forEach(u => {
+      const isDev = u.role === "developer";
+      const btn = document.createElement("button");
+      btn.className = "user-list-item";
+      btn.onclick = () => loginUser(u.username);
+      btn.innerHTML = `
+        <div class="user-avatar ${isDev ? 'dev' : ''}">${isDev ? '👑' : '👤'}</div>
+        <div class="user-info">
+          <div class="user-display-name">${escHtml(u.display_name)}</div>
+          <div class="user-role ${isDev ? 'dev' : ''}">${isDev ? 'Developer' : 'User'} · ${u.fact_count} faktů</div>
+        </div>
+      `;
+      container.appendChild(btn);
+    });
+  } catch (e) {
+    console.warn("Failed to load users:", e);
+  }
+}
+
+async function createNewUser() {
+  const input = document.getElementById("new-user-input");
+  const name = input.value.trim();
+  if (!name) return;
+  const isDev = document.getElementById("new-user-dev-checkbox").checked;
+
+  try {
+    const res = await fetch("/users/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: name.toLowerCase().replace(/\s+/g, "_"),
+        display_name: name,
+        role: isDev ? "developer" : "user",
+      }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      input.value = "";
+      document.getElementById("new-user-dev-checkbox").checked = false;
+      // Auto-login the new user
+      await loginUser(data.user.username);
+    } else {
+      alert("Chyba: " + (data.error || "Nelze vytvořit uživatele"));
+    }
+  } catch (e) {
+    alert("Chyba: " + e.message);
+  }
+}
+
+async function loginUser(username) {
+  try {
+    const res = await fetch(`/users/${encodeURIComponent(username)}/login`, { method: "POST" });
+    const data = await res.json();
+    if (data.ok) {
+      currentUser = data.user;
+      showUserLoggedIn();
+      consoleLog("system", `Přihlášen uživatel: ${data.user.display_name} (${data.user.role})`);
+    }
+  } catch (e) {
+    console.warn("Login failed:", e);
+  }
+}
+
+function showUserLoggedIn() {
+  // Hide login overlay
+  document.getElementById("user-login-overlay").classList.add("hidden");
+
+  // Show user badge in topbar
+  const badge = document.getElementById("user-badge");
+  const dot = document.getElementById("user-badge-dot");
+  const nameEl = document.getElementById("user-badge-name");
+  badge.style.display = "inline-flex";
+  nameEl.textContent = currentUser.display_name;
+  dot.className = "user-dot" + (currentUser.role === "developer" ? " dev" : "");
+
+  // Update menu user info
+  updateMenuUserInfo();
+}
+
+function updateMenuUserInfo() {
+  const container = document.getElementById("menu-user-info");
+  if (!currentUser) {
+    container.innerHTML = '<span style="color:var(--text3);font-size:12px;font-style:italic">Nepřihlášen</span>';
+    return;
+  }
+  const isDev = currentUser.role === "developer";
+  container.innerHTML = `
+    <div class="user-avatar ${isDev ? 'dev' : ''}" style="width:28px;height:28px;border-radius:50%;background:${isDev ? 'rgba(251,191,36,0.15)' : 'var(--accent-glow)'};border:1.5px solid ${isDev ? 'var(--warning)' : 'var(--accent2)'};display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${isDev ? '👑' : '👤'}</div>
+    <span class="user-settings-name">${escHtml(currentUser.display_name)}</span>
+    <span class="user-settings-role ${isDev ? 'dev' : 'user-role'}">${isDev ? 'Developer' : 'User'}</span>
+  `;
+}
+
+async function switchUser() {
+  // Logout current user
+  try { await fetch("/users/logout", { method: "POST" }); } catch (e) {}
+  currentUser = null;
+  document.getElementById("user-badge").style.display = "none";
+  closeMenu();
+  showUserLoginOverlay();
+}
+
+// ═══════════════════════════════════════════
+// MEMORIES / PINNED FACTS
+// ═══════════════════════════════════════════
+async function openMemories() {
+  if (!currentUser) { alert("Nejdříve se přihlaste."); return; }
+  document.getElementById("memories-user-label").textContent = `— ${currentUser.display_name}`;
+  await refreshMemoriesList();
+  document.getElementById("memories-overlay").classList.add("open");
+}
+function closeMemories() { document.getElementById("memories-overlay").classList.remove("open"); }
+function closeMemoriesOutside(e) { if (e.target === document.getElementById("memories-overlay")) closeMemories(); }
+
+async function refreshMemoriesList() {
+  if (!currentUser) return;
+  try {
+    const res = await fetch(`/users/${encodeURIComponent(currentUser.username)}/facts`);
+    const data = await res.json();
+    const container = document.getElementById("memories-list");
+
+    if (!data.facts || data.facts.length === 0) {
+      container.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:12px;text-align:center;font-style:italic">Zatím žádné vzpomínky — přidejte první!</div>';
+      return;
+    }
+
+    container.innerHTML = "";
+    data.facts.forEach((fact, idx) => {
+      const item = document.createElement("div");
+      item.className = "fact-item";
+      item.innerHTML = `
+        <span class="fact-num">#${idx + 1}</span>
+        <span class="fact-text" id="fact-text-${idx}">${escHtml(fact)}</span>
+        <div class="fact-actions">
+          <button class="fact-action-btn" onclick="editFactInline(${idx})" title="Upravit">✏️</button>
+          <button class="fact-action-btn danger" onclick="deleteMemoryFact(${idx})" title="Smazat">🗑️</button>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  } catch (e) {
+    console.warn("Failed to load memories:", e);
+  }
+}
+
+async function addMemoryFact() {
+  if (!currentUser) return;
+  const input = document.getElementById("memory-add-input");
+  const fact = input.value.trim();
+  if (!fact) return;
+
+  try {
+    const res = await fetch(`/users/${encodeURIComponent(currentUser.username)}/facts/add`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fact }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      input.value = "";
+      await refreshMemoriesList();
+      showMemoriesSaved();
+      consoleLog("system", `Nová vzpomínka přidána: ${fact.slice(0, 50)}`);
+    }
+  } catch (e) {
+    console.warn("Failed to add fact:", e);
+  }
+}
+
+async function deleteMemoryFact(index) {
+  if (!currentUser) return;
+  try {
+    const res = await fetch(`/users/${encodeURIComponent(currentUser.username)}/facts/${index}`, { method: "DELETE" });
+    const data = await res.json();
+    if (data.ok) {
+      await refreshMemoriesList();
+      showMemoriesSaved();
+    }
+  } catch (e) {
+    console.warn("Failed to delete fact:", e);
+  }
+}
+
+function editFactInline(index) {
+  const el = document.getElementById(`fact-text-${index}`);
+  if (!el) return;
+  const originalText = el.textContent;
+  el.contentEditable = "true";
+  el.focus();
+
+  // Select all text
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  window.getSelection().removeAllRanges();
+  window.getSelection().addRange(range);
+
+  const save = async () => {
+    el.contentEditable = "false";
+    const newText = el.textContent.trim();
+    if (newText && newText !== originalText) {
+      try {
+        // Use the bulk update approach — get all facts, modify, save
+        const res = await fetch(`/users/${encodeURIComponent(currentUser.username)}/facts`);
+        const data = await res.json();
+        if (data.ok) {
+          const facts = data.facts;
+          facts[index] = newText;
+          await fetch(`/users/${encodeURIComponent(currentUser.username)}/facts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ facts }),
+          });
+          showMemoriesSaved();
+          consoleLog("system", `Vzpomínka #${index + 1} upravena.`);
+        }
+      } catch (e) {
+        console.warn("Failed to edit fact:", e);
+        el.textContent = originalText;
+      }
+    }
+    el.removeEventListener("blur", save);
+    el.removeEventListener("keydown", onKey);
+  };
+
+  const onKey = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); save(); }
+    if (e.key === "Escape") { el.textContent = originalText; el.contentEditable = "false"; el.removeEventListener("blur", save); el.removeEventListener("keydown", onKey); }
+  };
+
+  el.addEventListener("blur", save);
+  el.addEventListener("keydown", onKey);
+}
+
+function showMemoriesSaved() {
+  const msg = document.getElementById("memories-saved-msg");
+  msg.classList.add("visible");
+  setTimeout(() => msg.classList.remove("visible"), 2000);
+}
+
+document.getElementById("new-user-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); createNewUser(); }
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+setupMic();
+connect();
+loadUserLogin();
+consoleLog("system", "Aneko WebUI spuštěno.");
+
+</script>
+</body>
+</html>

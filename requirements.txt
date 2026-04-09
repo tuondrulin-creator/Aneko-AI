@@ -1,0 +1,36 @@
+# === Hlavni zavislosti ===
+fastapi>=0.100.0
+uvicorn>=0.23.0
+requests>=2.31.0
+websocket-client>=1.6.0
+
+# === TTS (Kokoro) ===
+# Kokoro TTS — text-to-speech engine
+kokoro>=0.3.0
+sounddevice>=0.4.6
+soundfile>=0.12.0
+
+# === RVC Voice Conversion ===
+# RVC bezi v samostatnem venv (rvc_venv), nainstaluj zvlast:
+#   python -m venv rvc_venv
+#   rvc_venv\Scripts\pip install rvc-python torch torchaudio
+# rvc-python
+
+# === STT (Speech-to-Text) ===
+# RealtimeSTT pouziva Whisper pro rozpoznavani reci
+RealtimeSTT>=0.2.0
+
+# === LavaSR (volitelne, audio enhancement) ===
+# pip install git+https://github.com/ysharma3501/LavaSR.git
+# torchaudio
+
+# === VSeeFace avatar (volitelne) ===
+python-osc>=1.8.0
+
+# === Telegram bot (volitelne) ===
+python-telegram-bot>=20.0
+
+# === PyTorch ===
+# Nainstaluj podle sve GPU:
+# NVIDIA: pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+# CPU:    pip install torch torchaudio

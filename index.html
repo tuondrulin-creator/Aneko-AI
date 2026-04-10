@@ -5,12 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aneko — Tvoje lokální AI společnice</title>
 <meta name="description" content="Aneko je lokální AI waifu. Žádný cloud, žádné předplatné. Běží kompletně na tvém PC.">
+<meta property="og:title" content="Aneko — Local AI Companion">
+<meta property="og:description" content="Your local AI waifu. No cloud, no subscriptions. Runs 100% on your PC.">
+<meta property="og:image" content="AI_Waifu_logo.png">
+<meta property="og:type" content="website">
 <link rel="icon" href="AI_Waifu_logo.png" type="image/png">
+<link rel="preload" href="AI_Waifu_logo.png" as="image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── Theme variables ── */
 :root{
   --bg:#0b0e1a;
   --bg-card:#131729;
@@ -23,7 +30,26 @@
   --muted:#9a9ab5;
   --border:#1e2340;
   --radius:16px;
+  --nav-bg:#0b0e1aee;
+  --text-primary:#f0f0f5;
+  --text-body:#9a9ab5;
+  --chat-user-bg:#1e2340;
+  --chat-aneko-bg:#1a1040;
 }
+[data-theme="light"]{
+  --bg:#f4f2f7;
+  --bg-card:#ffffff;
+  --bg-card-hover:#f0ecf5;
+  --white:#1a1a2e;
+  --muted:#5a5a7a;
+  --border:#d8d4e0;
+  --nav-bg:#f4f2f7ee;
+  --text-primary:#1a1a2e;
+  --text-body:#5a5a7a;
+  --chat-user-bg:#e8e4f0;
+  --chat-aneko-bg:#ede0f4;
+}
+
 html{scroll-behavior:smooth}
 body{
   font-family:'Inter',system-ui,sans-serif;
@@ -31,6 +57,7 @@ body{
   color:var(--white);
   line-height:1.6;
   overflow-x:hidden;
+  transition:background .3s ease,color .3s ease;
 }
 
 /* ── Background glow ── */
@@ -46,16 +73,63 @@ body::after{
   background:radial-gradient(circle,#e891b912 0%,transparent 70%);
   pointer-events:none;z-index:0;
 }
+[data-theme="light"] body::before{background:radial-gradient(circle,#6d42d10c 0%,transparent 70%)}
+[data-theme="light"] body::after{background:radial-gradient(circle,#e891b90a 0%,transparent 70%)}
 
 .container{
   max-width:1100px;margin:0 auto;padding:0 24px;
   position:relative;z-index:1;
 }
 
+/* ── Sticky nav ── */
+.top-nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:var(--nav-bg);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  transform:translateY(-100%);
+  transition:transform .35s ease,background .3s ease,border-color .3s ease;
+  padding:0 24px;
+}
+.top-nav.visible{transform:translateY(0)}
+.top-nav .nav-inner{
+  max-width:1100px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;
+}
+.nav-brand{
+  display:flex;align-items:center;gap:10px;
+  font-weight:700;font-size:1.05rem;
+  color:var(--white);text-decoration:none;
+}
+.nav-brand img{width:28px;height:28px;border-radius:50%}
+.nav-links{display:flex;align-items:center;gap:6px;list-style:none}
+.nav-links a{
+  color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:500;
+  padding:6px 12px;border-radius:8px;
+  transition:color .2s,background .2s;
+}
+.nav-links a:hover{color:var(--white);background:var(--bg-card)}
+.nav-controls{display:flex;align-items:center;gap:8px}
+.nav-controls button{
+  background:var(--bg-card);border:1px solid var(--border);
+  color:var(--muted);border-radius:8px;padding:6px 10px;
+  font-family:inherit;font-size:.8rem;font-weight:500;cursor:pointer;
+  transition:color .2s,border-color .2s,background .2s;
+  display:flex;align-items:center;gap:4px;
+}
+.nav-controls button:hover{color:var(--white);border-color:var(--purple-dim)}
+
 /* ── Hero ── */
+.hero-wrapper{position:relative;overflow:hidden}
+#hero-canvas{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+}
 .hero{
   display:flex;flex-direction:column;align-items:center;
-  text-align:center;padding:80px 0 60px;gap:28px;
+  text-align:center;padding:100px 0 70px;gap:28px;
+  position:relative;z-index:1;
 }
 .hero-logo{
   width:160px;height:160px;
@@ -70,8 +144,7 @@ body::after{
 }
 .hero h1{
   font-size:clamp(2rem,5vw,3.2rem);
-  font-weight:800;
-  line-height:1.15;
+  font-weight:800;line-height:1.15;
   background:linear-gradient(135deg,var(--white) 30%,var(--pink) 100%);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   background-clip:text;
@@ -80,11 +153,12 @@ body::after{
   font-size:clamp(1rem,2.5vw,1.25rem);
   color:var(--muted);max-width:560px;
 }
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .btn{
   display:inline-flex;align-items:center;gap:8px;
   padding:14px 32px;border:none;border-radius:50px;
   font-family:inherit;font-size:1rem;font-weight:600;
-  color:var(--white);cursor:pointer;text-decoration:none;
+  color:#f0f0f5;cursor:pointer;text-decoration:none;
   background:linear-gradient(135deg,var(--purple) 0%,var(--pink) 100%);
   box-shadow:0 4px 24px #6d42d140;
   transition:transform .2s ease,box-shadow .2s ease;
@@ -94,6 +168,15 @@ body::after{
   box-shadow:0 8px 32px #6d42d160;
 }
 .btn svg{width:20px;height:20px;fill:currentColor}
+.btn-outline{
+  background:transparent;
+  border:2px solid var(--border);
+  box-shadow:none;color:var(--white);
+}
+.btn-outline:hover{
+  border-color:var(--purple);
+  box-shadow:0 4px 20px #6d42d130;
+}
 
 /* ── Section titles ── */
 section{padding:60px 0}
@@ -128,6 +211,112 @@ section{padding:60px 0}
 .feature-card h3{font-size:1.05rem;font-weight:600;margin-bottom:6px}
 .feature-card p{font-size:.9rem;color:var(--muted);line-height:1.55}
 
+/* ── Meet Aneko (chat demo) ── */
+.chat-demo{
+  max-width:600px;margin:0 auto;
+  display:flex;flex-direction:column;gap:16px;
+}
+.chat-bubble{
+  padding:14px 18px;border-radius:16px;
+  font-size:.92rem;line-height:1.6;max-width:85%;
+  animation:bubbleIn .4s ease both;
+}
+.chat-bubble.user{
+  background:var(--chat-user-bg);
+  align-self:flex-end;border-bottom-right-radius:4px;
+  color:var(--muted);
+}
+.chat-bubble.aneko{
+  background:var(--chat-aneko-bg);
+  border:1px solid var(--border);
+  align-self:flex-start;border-bottom-left-radius:4px;
+  color:var(--white);
+}
+.chat-bubble .sender{
+  font-size:.75rem;font-weight:600;margin-bottom:4px;display:block;
+  color:var(--pink);
+}
+.chat-bubble.user .sender{color:var(--purple)}
+.chat-placeholder{
+  text-align:center;padding:24px;
+  color:var(--muted);font-style:italic;font-size:.9rem;
+  border:2px dashed var(--border);border-radius:var(--radius);
+}
+@keyframes bubbleIn{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── Architecture diagram ── */
+.arch-diagram{
+  max-width:800px;margin:0 auto;
+  display:flex;flex-direction:column;gap:0;align-items:center;
+}
+.arch-row{
+  display:flex;align-items:center;justify-content:center;
+  gap:16px;flex-wrap:wrap;width:100%;
+}
+.arch-node{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:12px;padding:14px 20px;
+  text-align:center;min-width:120px;
+  transition:border-color .2s,transform .2s;
+}
+.arch-node:hover{border-color:var(--purple);transform:translateY(-2px)}
+.arch-node .arch-emoji{font-size:1.4rem;display:block;margin-bottom:4px}
+.arch-node .arch-label{font-size:.82rem;font-weight:600;color:var(--white)}
+.arch-node .arch-sub{font-size:.72rem;color:var(--muted)}
+.arch-node.highlight{border-color:var(--pink);box-shadow:0 0 20px var(--pink-glow)}
+.arch-arrow{
+  color:var(--purple);font-size:1.3rem;
+  display:flex;align-items:center;justify-content:center;
+  padding:4px 0;user-select:none;
+}
+.arch-arrow.down{transform:rotate(90deg)}
+
+/* ── Quick start ── */
+.steps{
+  max-width:700px;margin:0 auto;
+  display:flex;flex-direction:column;gap:0;
+}
+.step{
+  display:flex;gap:20px;align-items:flex-start;
+  padding:20px 0;position:relative;
+}
+.step:not(:last-child){border-bottom:1px solid var(--border)}
+.step-num{
+  flex-shrink:0;width:40px;height:40px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.95rem;
+  background:linear-gradient(135deg,var(--purple),var(--pink));
+  color:#fff;
+}
+.step-content h3{font-size:1rem;font-weight:600;margin-bottom:4px}
+.step-content p{font-size:.9rem;color:var(--muted);line-height:1.55}
+
+/* ── Clone box ── */
+.clone-box{
+  max-width:600px;margin:24px auto 0;
+  display:flex;align-items:center;
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+}
+.clone-box code{
+  flex:1;padding:14px 18px;
+  font-family:'Consolas','Monaco',monospace;
+  font-size:.88rem;color:var(--pink);
+  white-space:nowrap;overflow-x:auto;
+}
+.clone-box button{
+  flex-shrink:0;padding:14px 18px;
+  background:none;border:none;border-left:1px solid var(--border);
+  color:var(--muted);cursor:pointer;font-family:inherit;font-size:.82rem;
+  font-weight:500;
+  transition:color .2s,background .2s;
+}
+.clone-box button:hover{color:var(--white);background:var(--bg-card-hover)}
+.clone-box button.copied{color:var(--pink)}
+
 /* ── How it works ── */
 .how-box{
   background:var(--bg-card);
@@ -149,6 +338,7 @@ section{padding:60px 0}
   border:1px solid var(--border);
   border-radius:var(--radius);
   padding:28px 28px 24px;
+  transition:background .3s,border-color .3s;
 }
 .req-col h3{
   font-size:1.1rem;font-weight:700;margin-bottom:16px;
@@ -165,28 +355,67 @@ section{padding:60px 0}
   padding-left:20px;position:relative;
 }
 .req-col li::before{
-  content:'›';position:absolute;left:0;
+  content:'\203A';position:absolute;left:0;
   color:var(--purple);font-weight:700;font-size:1.1rem;
 }
+
+/* ── FAQ ── */
+.faq-list{
+  max-width:700px;margin:0 auto;
+  display:flex;flex-direction:column;gap:8px;
+}
+.faq-item{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;
+  transition:border-color .2s;
+}
+.faq-item.open{border-color:var(--purple-dim)}
+.faq-q{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;background:none;border:none;
+  color:var(--white);font-family:inherit;font-size:.95rem;font-weight:600;
+  cursor:pointer;text-align:left;
+  transition:color .2s;
+}
+.faq-q:hover{color:var(--pink)}
+.faq-q .faq-chevron{
+  flex-shrink:0;width:20px;height:20px;
+  transition:transform .25s ease;
+  color:var(--muted);
+}
+.faq-item.open .faq-chevron{transform:rotate(180deg)}
+.faq-a{
+  max-height:0;overflow:hidden;
+  transition:max-height .35s ease,padding .35s ease;
+}
+.faq-item.open .faq-a{max-height:300px;padding:0 20px 18px}
+.faq-a p{font-size:.9rem;color:var(--muted);line-height:1.65}
 
 /* ── Footer ── */
 footer{
   text-align:center;padding:48px 0 36px;
   border-top:1px solid var(--border);
   margin-top:20px;
+  transition:border-color .3s;
 }
 footer p{font-size:.82rem;color:var(--muted);line-height:1.7;max-width:600px;margin:0 auto}
 footer a{color:var(--pink);text-decoration:none}
 footer a:hover{text-decoration:underline}
 
 /* ── Responsive ── */
+@media(max-width:768px){
+  .nav-links{display:none}
+}
 @media(max-width:640px){
-  .hero{padding:56px 0 40px}
+  .hero{padding:72px 0 48px}
   .hero-logo{width:120px;height:120px}
   .features-grid{grid-template-columns:1fr}
   .req-columns{grid-template-columns:1fr}
   .how-box{padding:24px 20px}
   section{padding:40px 0}
+  .arch-row{flex-direction:column;gap:8px}
+  .arch-arrow{transform:rotate(90deg)!important}
+  .hero-buttons{flex-direction:column;align-items:center}
 }
 
 /* ── Fade-in animation ── */
@@ -195,69 +424,184 @@ footer a:hover{text-decoration:underline}
   transition:opacity .6s ease,transform .6s ease;
 }
 .fade-in.visible{opacity:1;transform:translateY(0)}
+.fade-in-d1{transition-delay:.1s}
+.fade-in-d2{transition-delay:.2s}
+.fade-in-d3{transition-delay:.3s}
 </style>
 </head>
 <body>
 
+<!-- Sticky nav -->
+<nav class="top-nav" id="topNav" aria-label="Hlavní navigace">
+  <div class="nav-inner">
+    <a href="#" class="nav-brand">
+      <img src="AI_Waifu_logo.png" alt="" width="28" height="28">
+      <span>Aneko</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features" data-cs="Funkce" data-en="Features">Funkce</a></li>
+      <li><a href="#demo" data-cs="Ukázka" data-en="Demo">Ukázka</a></li>
+      <li><a href="#architecture" data-cs="Architektura" data-en="Architecture">Architektura</a></li>
+      <li><a href="#quickstart" data-cs="Instalace" data-en="Setup">Instalace</a></li>
+      <li><a href="#faq" data-cs="FAQ" data-en="FAQ">FAQ</a></li>
+    </ul>
+    <div class="nav-controls">
+      <button id="langToggle" title="Switch language" aria-label="Přepnout jazyk">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z"/></svg>
+        <span id="langLabel">EN</span>
+      </button>
+      <button id="themeToggle" title="Toggle theme" aria-label="Přepnout motiv">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
 <!-- Hero -->
-<header class="hero container">
-  <img src="AI_Waifu_logo.png" alt="Aneko logo" class="hero-logo" width="160" height="160">
-  <h1>Aneko</h1>
-  <p class="tagline">Your local AI companion. No cloud. No subscriptions. Just vibes.</p>
-  <a href="https://github.com/tuondrulin-creator/Aneko-AI" class="btn" aria-label="Zobrazit na GitHubu">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.62 7.62 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-    GitHub
-  </a>
-</header>
+<div class="hero-wrapper">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <header class="hero container" id="heroSection">
+    <img src="AI_Waifu_logo.png" alt="Aneko logo" class="hero-logo" width="160" height="160">
+    <h1>Aneko</h1>
+    <p class="tagline" data-cs="Tvoje lokální AI společnice. Žádný cloud. Žádné předplatné. Just vibes." data-en="Your local AI companion. No cloud. No subscriptions. Just vibes.">Tvoje lokální AI společnice. Žádný cloud. Žádné předplatné. Just vibes.</p>
+    <div class="hero-buttons">
+      <a href="https://github.com/tuondrulin-creator/Aneko-AI" class="btn" aria-label="GitHub repozitář">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.62 7.62 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <a href="#quickstart" class="btn btn-outline" data-cs="Jak nainstalovat" data-en="Get started">Jak nainstalovat</a>
+    </div>
+  </header>
+</div>
 
 <main>
 
   <!-- Features -->
   <section id="features">
     <div class="container">
-      <h2 class="section-title fade-in">Co Aneko umí</h2>
-      <p class="section-subtitle fade-in">Všechno běží lokálně. Všechno je tvoje.</p>
+      <h2 class="section-title fade-in" data-cs="Co Aneko umí" data-en="What Aneko can do">Co Aneko umí</h2>
+      <p class="section-subtitle fade-in" data-cs="Všechno běží lokálně. Všechno je tvoje." data-en="Everything runs locally. Everything is yours.">Všechno běží lokálně. Všechno je tvoje.</p>
       <div class="features-grid">
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">💬</span>
-          <h3>Chat</h3>
-          <p>Povídej si s Aneko česky nebo anglicky přes přehledné webové rozhraní.</p>
+          <h3 data-cs="Chat" data-en="Chat">Chat</h3>
+          <p data-cs="Povídej si s Aneko česky nebo anglicky přes přehledné webové rozhraní." data-en="Talk to Aneko in Czech or English through a clean web interface.">Povídej si s Aneko česky nebo anglicky přes přehledné webové rozhraní.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">🔊</span>
-          <h3>Hlas</h3>
-          <p>Vlastní AI hlas díky Kokoro TTS a RVC voice conversion.</p>
+          <h3 data-cs="Hlas" data-en="Voice">Hlas</h3>
+          <p data-cs="Vlastní AI hlas díky Kokoro TTS a RVC voice conversion." data-en="Custom AI voice powered by Kokoro TTS + RVC voice conversion.">Vlastní AI hlas díky Kokoro TTS a RVC voice conversion.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">🎙️</span>
-          <h3>Hlasový vstup</h3>
-          <p>Mluv na ni přímo — rozpozná řeč přes Whisper speech-to-text.</p>
+          <h3 data-cs="Hlasový vstup" data-en="Speech Input">Hlasový vstup</h3>
+          <p data-cs="Mluv na ni přímo — rozpozná řeč přes Whisper speech-to-text." data-en="Speak to her directly using Whisper speech-to-text.">Mluv na ni přímo — rozpozná řeč přes Whisper speech-to-text.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">🖼️</span>
-          <h3>Generování obrázků</h3>
-          <p>Uprostřed konverzace generuje obrázky přes ComfyUI.</p>
+          <h3 data-cs="Generování obrázků" data-en="Image Generation">Generování obrázků</h3>
+          <p data-cs="Uprostřed konverzace generuje obrázky přes ComfyUI." data-en="She generates images mid-conversation via ComfyUI.">Uprostřed konverzace generuje obrázky přes ComfyUI.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">🦊</span>
-          <h3>3D Avatar</h3>
-          <p>Živý VSeeFace avatar, který reaguje emocemi v reálném čase.</p>
+          <h3 data-cs="3D Avatar" data-en="3D Avatar">3D Avatar</h3>
+          <p data-cs="Živý VSeeFace avatar, který reaguje emocemi v reálném čase." data-en="A live VSeeFace avatar that reacts with emotions in real time.">Živý VSeeFace avatar, který reaguje emocemi v reálném čase.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">🧠</span>
-          <h3>Chytré nástroje</h3>
-          <p>Wikipedia, DuckDuckGo, Playwright a další přes MCP protokol.</p>
+          <h3 data-cs="Chytré nástroje" data-en="Smart Tools">Chytré nástroje</h3>
+          <p data-cs="Wikipedia, DuckDuckGo, Playwright a další přes MCP protokol." data-en="Wikipedia, DuckDuckGo, Playwright and more via MCP.">Wikipedia, DuckDuckGo, Playwright a další přes MCP protokol.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">📱</span>
-          <h3>Telegram Bot</h3>
-          <p>Přistupuj k Aneko odkudkoli přes volitelnou Telegram integraci.</p>
+          <h3 data-cs="Telegram Bot" data-en="Telegram Bot">Telegram Bot</h3>
+          <p data-cs="Přistupuj k Aneko odkudkoli přes volitelnou Telegram integraci." data-en="Access Aneko from anywhere via an optional Telegram integration.">Přistupuj k Aneko odkudkoli přes volitelnou Telegram integraci.</p>
         </article>
         <article class="feature-card fade-in">
           <span class="feature-icon" aria-hidden="true">👥</span>
-          <h3>Více uživatelů</h3>
-          <p>Každý uživatel má vlastní profil, fakta a paměť.</p>
+          <h3 data-cs="Více uživatelů" data-en="Multi-User">Více uživatelů</h3>
+          <p data-cs="Každý uživatel má vlastní profil, fakta a paměť." data-en="Multiple user profiles, each with their own facts and memory.">Každý uživatel má vlastní profil, fakta a paměť.</p>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Meet Aneko -->
+  <section id="demo">
+    <div class="container">
+      <h2 class="section-title fade-in" data-cs="Seznamte se s Aneko" data-en="Meet Aneko">Seznamte se s Aneko</h2>
+      <p class="section-subtitle fade-in" data-cs="Takhle vypadá konverzace s ní." data-en="This is what a conversation with her looks like.">Takhle vypadá konverzace s ní.</p>
+      <div class="chat-demo fade-in">
+        <div class="chat-placeholder" data-cs="Placeholder, to be added soon!" data-en="Placeholder, to be added soon!">Placeholder, to be added soon!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section id="architecture">
+    <div class="container">
+      <h2 class="section-title fade-in" data-cs="Architektura" data-en="Architecture">Architektura</h2>
+      <p class="section-subtitle fade-in" data-cs="Jak spolu jednotlivé části komunikují." data-en="How the pieces talk to each other.">Jak spolu jednotlivé části komunikují.</p>
+      <div class="arch-diagram fade-in">
+        <!-- Top: user-facing -->
+        <div class="arch-row">
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🌐</span>
+            <span class="arch-label">Frontend</span>
+            <span class="arch-sub">index.html</span>
+          </div>
+          <div class="arch-arrow">&#8594;</div>
+          <div class="arch-node highlight">
+            <span class="arch-emoji" aria-hidden="true">⚡</span>
+            <span class="arch-label">Server</span>
+            <span class="arch-sub">FastAPI + WS</span>
+          </div>
+          <div class="arch-arrow">&#8594;</div>
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🧠</span>
+            <span class="arch-label">LM Studio</span>
+            <span class="arch-sub">LLM engine</span>
+          </div>
+        </div>
+        <div class="arch-arrow down">&#8594;</div>
+        <!-- Bottom: pipelines -->
+        <div class="arch-row">
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🔊</span>
+            <span class="arch-label">Kokoro TTS</span>
+            <span class="arch-sub" data-cs="Generování hlasu" data-en="Voice synthesis">Generování hlasu</span>
+          </div>
+          <div class="arch-arrow">&#8594;</div>
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🎤</span>
+            <span class="arch-label">RVC</span>
+            <span class="arch-sub" data-cs="Voice conversion" data-en="Voice conversion">Voice conversion</span>
+          </div>
+          <div class="arch-arrow">&#8594;</div>
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🦊</span>
+            <span class="arch-label">VSeeFace</span>
+            <span class="arch-sub" data-cs="3D avatar (OSC)" data-en="3D avatar (OSC)">3D avatar (OSC)</span>
+          </div>
+        </div>
+        <div class="arch-arrow down">&#8594;</div>
+        <div class="arch-row">
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🖼️</span>
+            <span class="arch-label">ComfyUI</span>
+            <span class="arch-sub" data-cs="Obrázky" data-en="Images">Obrázky</span>
+          </div>
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">🎙️</span>
+            <span class="arch-label">Whisper STT</span>
+            <span class="arch-sub" data-cs="Rozpoznání řeči" data-en="Speech recognition">Rozpoznání řeči</span>
+          </div>
+          <div class="arch-node">
+            <span class="arch-emoji" aria-hidden="true">📱</span>
+            <span class="arch-label">Telegram</span>
+            <span class="arch-sub" data-cs="Volitelný bot" data-en="Optional bot">Volitelný bot</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -265,9 +609,9 @@ footer a:hover{text-decoration:underline}
   <!-- How it works -->
   <section id="how">
     <div class="container">
-      <h2 class="section-title fade-in">Jak to funguje</h2>
+      <h2 class="section-title fade-in" data-cs="Jak to funguje" data-en="How it works">Jak to funguje</h2>
       <div class="how-box fade-in">
-        <p>
+        <p data-cs="Aneko běží <strong>100 % na tvém vlastním PC</strong>. Jako mozek používá <strong>LM Studio</strong> s lokálním LLM modelem, mluví díky <strong>Kokoro TTS</strong> a <strong>RVC</strong>, a ožívá jako 3D avatar ve <strong>VSeeFace</strong>. Žádné účty, žádné odesílání dat — všechno zůstává u tebe." data-en="Aneko runs <strong>100% on your own PC</strong>. She uses <strong>LM Studio</strong> as her brain, generates speech with <strong>Kokoro TTS</strong> and <strong>RVC</strong>, and comes to life as a 3D avatar in <strong>VSeeFace</strong>. No accounts, no data sent anywhere — everything stays on your machine.">
           Aneko běží <strong>100 % na tvém vlastním PC</strong>. Jako mozek používá
           <strong>LM Studio</strong> s lokálním LLM modelem, mluví díky
           <strong>Kokoro TTS</strong> a <strong>RVC</strong>, a ožívá jako 3D avatar ve
@@ -277,14 +621,63 @@ footer a:hover{text-decoration:underline}
     </div>
   </section>
 
+  <!-- Quick start -->
+  <section id="quickstart">
+    <div class="container">
+      <h2 class="section-title fade-in" data-cs="Rychlý start" data-en="Quick Start">Rychlý start</h2>
+      <p class="section-subtitle fade-in" data-cs="Od nuly k běžící Aneko v 5 krocích." data-en="From zero to running Aneko in 5 steps.">Od nuly k běžící Aneko v 5 krocích.</p>
+      <div class="steps fade-in">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3 data-cs="Nainstaluj prerekvizity" data-en="Install prerequisites">Nainstaluj prerekvizity</h3>
+            <p data-cs="Python 3.10+, LM Studio, eSpeak-ng a FFmpeg." data-en="Python 3.10+, LM Studio, eSpeak-ng and FFmpeg.">Python 3.10+, LM Studio, eSpeak-ng a FFmpeg.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3 data-cs="Klonuj repozitář" data-en="Clone the repository">Klonuj repozitář</h3>
+            <p data-cs="Stáhni si kód z GitHubu — viz příkaz níže." data-en="Download the code from GitHub — see the command below.">Stáhni si kód z GitHubu — viz příkaz níže.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3 data-cs="Nainstaluj závislosti" data-en="Install dependencies">Nainstaluj závislosti</h3>
+            <p><code>pip install -r requirements.txt</code></p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h3 data-cs="Spusť LM Studio" data-en="Launch LM Studio">Spusť LM Studio</h3>
+            <p data-cs="Načti model a zapni lokální server na výchozím portu." data-en="Load a model and start the local server on the default port.">Načti model a zapni lokální server na výchozím portu.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h3 data-cs="Spusť Aneko" data-en="Run Aneko">Spusť Aneko</h3>
+            <p data-cs="Dvojklik na Start_Aneko.bat — nebo ručně: python server.py a otevři prohlížeč." data-en="Double-click Start_Aneko.bat — or manually: python server.py and open the browser.">Dvojklik na <code>Start_Aneko.bat</code> — nebo ručně: <code>python server.py</code> a otevři prohlížeč.</p>
+          </div>
+        </div>
+      </div>
+      <div class="clone-box fade-in">
+        <code id="cloneCmd">git clone https://github.com/tuondrulin-creator/Aneko-AI.git</code>
+        <button id="copyBtn" aria-label="Kopírovat příkaz" data-cs="Kopírovat" data-en="Copy" data-cs-done="Zkopírováno!" data-en-done="Copied!">Kopírovat</button>
+      </div>
+    </div>
+  </section>
+
   <!-- Requirements -->
   <section id="requirements">
     <div class="container">
-      <h2 class="section-title fade-in">Požadavky</h2>
-      <p class="section-subtitle fade-in">Co potřebuješ, aby Aneko běžela.</p>
+      <h2 class="section-title fade-in" data-cs="Požadavky" data-en="Requirements">Požadavky</h2>
+      <p class="section-subtitle fade-in" data-cs="Co potřebuješ, aby Aneko běžela." data-en="What you need to run Aneko.">Co potřebuješ, aby Aneko běžela.</p>
       <div class="req-columns fade-in">
         <div class="req-col required">
-          <h3><span class="dot"></span> Povinné</h3>
+          <h3><span class="dot"></span> <span data-cs="Povinné" data-en="Required">Povinné</span></h3>
           <ul>
             <li>Windows 10 / 11</li>
             <li>Python 3.10+</li>
@@ -294,14 +687,74 @@ footer a:hover{text-decoration:underline}
           </ul>
         </div>
         <div class="req-col recommended">
-          <h3><span class="dot"></span> Doporučené</h3>
+          <h3><span class="dot"></span> <span data-cs="Doporučené" data-en="Recommended">Doporučené</span></h3>
           <ul>
-            <li>NVIDIA GPU (pro TTS &amp; generování)</li>
-            <li>ComfyUI (obrázky)</li>
-            <li>VSeeFace (3D avatar)</li>
-            <li>RVC modely (voice conversion)</li>
+            <li data-cs="NVIDIA GPU (pro TTS & generování)" data-en="NVIDIA GPU (for TTS & generation)">NVIDIA GPU (pro TTS &amp; generování)</li>
+            <li data-cs="ComfyUI (obrázky)" data-en="ComfyUI (images)">ComfyUI (obrázky)</li>
+            <li data-cs="VSeeFace (3D avatar)" data-en="VSeeFace (3D avatar)">VSeeFace (3D avatar)</li>
+            <li data-cs="RVC modely (voice conversion)" data-en="RVC models (voice conversion)">RVC modely (voice conversion)</li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="container">
+      <h2 class="section-title fade-in" data-cs="Časté dotazy" data-en="FAQ">Časté dotazy</h2>
+      <div class="faq-list fade-in">
+
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">
+            <span data-cs="Kolik VRAM potřebuju?" data-en="How much VRAM do I need?">Kolik VRAM potřebuju?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-a">
+            <p data-cs="Záleží na zvoleném LLM modelu. Pro 7B modely stačí 6 GB VRAM, pro větší modely doporučujeme 12 GB+. TTS zabere cca 2 GB navíc." data-en="Depends on the LLM model. 7B models need ~6 GB VRAM, larger models recommend 12 GB+. TTS adds ~2 GB on top.">Záleží na zvoleném LLM modelu. Pro 7B modely stačí 6 GB VRAM, pro větší modely doporučujeme 12 GB+. TTS zabere cca 2 GB navíc.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">
+            <span data-cs="Funguje to i bez GPU?" data-en="Does it work without a GPU?">Funguje to i bez GPU?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-a">
+            <p data-cs="LM Studio umí běžet i na CPU — bude to pomalejší, ale funkční. TTS a generování obrázků ale GPU silně doporučujeme." data-en="LM Studio can run on CPU — slower, but functional. However, TTS and image generation strongly benefit from a GPU.">LM Studio umí běžet i na CPU — bude to pomalejší, ale funkční. TTS a generování obrázků ale GPU silně doporučujeme.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">
+            <span data-cs="Můžu použít vlastní LLM model?" data-en="Can I use my own LLM model?">Můžu použít vlastní LLM model?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-a">
+            <p data-cs="Ano! Jakýkoliv model kompatibilní s LM Studio funguje. Stačí ho načíst a Aneko se na něj automaticky připojí." data-en="Yes! Any model compatible with LM Studio works. Just load it and Aneko will connect automatically.">Ano! Jakýkoliv model kompatibilní s LM Studio funguje. Stačí ho načíst a Aneko se na něj automaticky připojí.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">
+            <span data-cs="Odesílají se moje data někam?" data-en="Is my data sent anywhere?">Odesílají se moje data někam?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-a">
+            <p data-cs="Ne. Všechno běží lokálně na tvém PC. Žádná data se nikam neodesílají a žádný účet není potřeba." data-en="No. Everything runs locally on your PC. No data is sent anywhere and no account is needed.">Ne. Všechno běží lokálně na tvém PC. Žádná data se nikam neodesílají a žádný účet není potřeba.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">
+            <span data-cs="Funguje to na Linuxu / Macu?" data-en="Does it work on Linux / Mac?">Funguje to na Linuxu / Macu?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-a">
+            <p data-cs="Momentálně je Aneko optimalizovaná pro Windows. Některé komponenty (VSeeFace, RVC) jsou Windows-only, ale core chat by mohl fungovat i jinde." data-en="Currently Aneko is optimized for Windows. Some components (VSeeFace, RVC) are Windows-only, but the core chat could work elsewhere.">Momentálně je Aneko optimalizovaná pro Windows. Některé komponenty (VSeeFace, RVC) jsou Windows-only, ale core chat by mohl fungovat i jinde.</p>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
@@ -311,9 +764,9 @@ footer a:hover{text-decoration:underline}
 <!-- Footer -->
 <footer>
   <div class="container">
-    <p>
-      Aneko is provided as-is. The author is not responsible for what she says.<br>
-      For personal and educational use.
+    <p data-cs="Aneko is provided as-is. Autor nenese odpovědnost za to, co řekne. Pro osobní a vzdělávací použití." data-en="Aneko is provided as-is. The author is not responsible for what she says. For personal and educational use.">
+      Aneko is provided as-is. Autor nenese odpovědnost za to, co řekne.<br>
+      Pro osobní a vzdělávací použití.
     </p>
     <p style="margin-top:12px">
       <a href="https://github.com/tuondrulin-creator/Aneko-AI">github.com/tuondrulin-creator/Aneko-AI</a>
@@ -321,23 +774,178 @@ footer a:hover{text-decoration:underline}
   </div>
 </footer>
 
-<!-- Scroll fade-in -->
 <script>
 (function(){
-  const els = document.querySelectorAll('.fade-in');
+  /* ── Scroll fade-in ── */
+  var els = document.querySelectorAll('.fade-in');
   if(!('IntersectionObserver' in window)){
     els.forEach(function(e){e.classList.add('visible')});
-    return;
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){entry.target.classList.add('visible');io.unobserve(entry.target)}
+      });
+    },{threshold:0.12});
+    els.forEach(function(e){io.observe(e)});
   }
-  const io = new IntersectionObserver(function(entries){
-    entries.forEach(function(entry){
-      if(entry.isIntersecting){
-        entry.target.classList.add('visible');
-        io.unobserve(entry.target);
+
+  /* ── Sticky nav show/hide ── */
+  var nav = document.getElementById('topNav');
+  var hero = document.getElementById('heroSection');
+  var navIO = new IntersectionObserver(function(entries){
+    nav.classList.toggle('visible', !entries[0].isIntersecting);
+  },{threshold:0});
+  navIO.observe(hero);
+
+  /* ── Theme toggle ── */
+  var themeBtn = document.getElementById('themeToggle');
+  var themeIcon = document.getElementById('themeIcon');
+  var sunPath = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  var moonPath = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  var stored = localStorage.getItem('aneko-theme');
+  if(stored === 'light') applyTheme('light');
+
+  themeBtn.addEventListener('click',function(){
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    localStorage.setItem('aneko-theme', next);
+  });
+
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    themeIcon.innerHTML = t === 'light' ? sunPath : moonPath;
+  }
+
+  /* ── Language toggle ── */
+  var lang = localStorage.getItem('aneko-lang') || 'cs';
+  var langBtn = document.getElementById('langToggle');
+  var langLabel = document.getElementById('langLabel');
+  applyLang(lang);
+
+  langBtn.addEventListener('click',function(){
+    lang = lang === 'cs' ? 'en' : 'cs';
+    applyLang(lang);
+    localStorage.setItem('aneko-lang', lang);
+  });
+
+  function applyLang(l){
+    langLabel.textContent = l === 'cs' ? 'EN' : 'CZ';
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-cs][data-en]').forEach(function(el){
+      var val = l === 'cs' ? el.getAttribute('data-cs') : el.getAttribute('data-en');
+      if(el.children.length === 0){
+        el.textContent = val;
+      } else {
+        el.innerHTML = val;
       }
     });
-  },{threshold:0.15});
-  els.forEach(function(e){io.observe(e)});
+    // Update copy button text
+    var copyBtn = document.getElementById('copyBtn');
+    if(copyBtn && !copyBtn.classList.contains('copied')){
+      copyBtn.textContent = l === 'cs' ? 'Kopírovat' : 'Copy';
+    }
+  }
+
+  /* ── Copy clone command ── */
+  var copyBtn = document.getElementById('copyBtn');
+  var cloneCmd = document.getElementById('cloneCmd');
+  copyBtn.addEventListener('click',function(){
+    navigator.clipboard.writeText(cloneCmd.textContent).then(function(){
+      var doneText = lang === 'cs'
+        ? copyBtn.getAttribute('data-cs-done')
+        : copyBtn.getAttribute('data-en-done');
+      copyBtn.textContent = doneText;
+      copyBtn.classList.add('copied');
+      setTimeout(function(){
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = lang === 'cs' ? 'Kopírovat' : 'Copy';
+      }, 2000);
+    });
+  });
+
+  /* ── FAQ accordion ── */
+  document.querySelectorAll('.faq-q').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var item = btn.parentElement;
+      var open = item.classList.contains('open');
+      // close all
+      document.querySelectorAll('.faq-item.open').forEach(function(el){
+        el.classList.remove('open');
+        el.querySelector('.faq-q').setAttribute('aria-expanded','false');
+      });
+      if(!open){
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded','true');
+      }
+    });
+  });
+
+  /* ── Hero particle canvas ── */
+  var canvas = document.getElementById('hero-canvas');
+  var ctx = canvas.getContext('2d');
+  var particles = [];
+  var PARTICLE_COUNT = 50;
+  var raf;
+
+  function resize(){
+    var wrapper = canvas.parentElement;
+    canvas.width = wrapper.offsetWidth;
+    canvas.height = wrapper.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function Particle(){
+    this.reset();
+    this.y = Math.random() * canvas.height;
+  }
+  Particle.prototype.reset = function(){
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 10;
+    this.size = Math.random() * 3 + 1;
+    this.speedY = -(Math.random() * 0.6 + 0.15);
+    this.speedX = (Math.random() - 0.5) * 0.3;
+    this.opacity = Math.random() * 0.5 + 0.15;
+    // Color: mix of pink and purple
+    this.color = Math.random() > 0.5 ? '232,145,185' : '139,92,246';
+  };
+  Particle.prototype.update = function(){
+    this.y += this.speedY;
+    this.x += this.speedX;
+    this.opacity -= 0.001;
+    if(this.y < -10 || this.opacity <= 0) this.reset();
+  };
+  Particle.prototype.draw = function(){
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(' + this.color + ',' + this.opacity + ')';
+    ctx.fill();
+  };
+
+  for(var i = 0; i < PARTICLE_COUNT; i++){
+    particles.push(new Particle());
+  }
+
+  function animate(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for(var i = 0; i < particles.length; i++){
+      particles[i].update();
+      particles[i].draw();
+    }
+    raf = requestAnimationFrame(animate);
+  }
+
+  // Only animate when hero is visible
+  var heroWrapper = document.querySelector('.hero-wrapper');
+  var heroIO = new IntersectionObserver(function(entries){
+    if(entries[0].isIntersecting){
+      if(!raf) animate();
+    } else {
+      if(raf){cancelAnimationFrame(raf); raf = null;}
+    }
+  },{threshold:0});
+  heroIO.observe(heroWrapper);
+
 })();
 </script>
 

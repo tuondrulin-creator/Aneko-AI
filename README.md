@@ -295,3 +295,4 @@ Pokud najdes chybu nebo mas napad na vylepseni, otevri [issue](../../issues) na 
 ---
 
 *Aneko — Your local AI companion* 🦊
+# Moje klavesnice byla zasekla bez hacku, sorry za chybejici hacky a carky
